@@ -1,4 +1,4 @@
-name: Build Watch APK
+name: Build Watch Release APK
 
 on:
   push:
@@ -36,14 +36,29 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Build Debug APK
+      - name: Enable Minify & Shrink Resources
         run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug
+          sed -i 's/minifyEnabled false/minifyEnabled true\n            shrinkResources true/g' android/app/build.gradle
 
-      - name: Upload APK
+      - name: Generate Keystore & Build Signed Release APK
+        run: |
+          cd android/app
+          keytool -genkey -v -keystore release.keystore -alias watchkey -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=1chai65, OU=Watch, O=1chai65, L=Hanoi, S=Hanoi, C=VN"
+          cd ..
+          chmod +x gradlew
+          ./gradlew assembleRelease \
+            -Pandroid.injected.signing.store.file=$PWD/app/release.keystore \
+            -Pandroid.injected.signing.store.password=123456 \
+            -Pandroid.injected.signing.key.alias=watchkey \
+            -Pandroid.injected.signing.key.password=123456
+
+      - name: Rename & Upload Release APK
+        run: |
+          mkdir -p output
+          cp android/app/build/outputs/apk/release/app-release.apk output/1chai65-watch-release.apk
+
+      - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: 1chai65-watch-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: 1chai65-watch-release
+          path: output/1chai65-watch-release.apk
