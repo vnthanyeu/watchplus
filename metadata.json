@@ -1,0 +1,6 @@
+{
+  "name": "1chai65 Watch",
+  "description": "Trình phát nhạc chill 1chai65 tự co giãn cho đồng hồ thông minh từ 1.8 inch đến 3.5 inch với đĩa vinyl, sóng nhạc vòng tròn, nhạc offline và phòng chat chung.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

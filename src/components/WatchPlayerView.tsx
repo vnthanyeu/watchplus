@@ -1,0 +1,334 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Pause,
+  Play,
+  Repeat,
+  Repeat1,
+  Shuffle,
+  SkipBack,
+  SkipForward,
+} from 'lucide-react';
+import { useWatchMetrics } from '../context/WatchMetricsContext';
+import { RepeatMode, Song, WaveTheme } from '../types/music';
+import { VinylVisualizer } from './VinylVisualizer';
+
+interface WatchPlayerViewProps {
+  currentSong: Song | null;
+  isPlaying: boolean;
+  isShuffle: boolean;
+  repeatMode: RepeatMode;
+  waveTheme: WaveTheme;
+  progressRatio: number;
+  currentTimeText: string;
+  totalTimeText: string;
+  scStatus: 'loading' | 'ready' | 'error';
+  offlineMode: boolean;
+  analyserRef: React.MutableRefObject<AnalyserNode | null>;
+  dataArrayRef: React.MutableRefObject<Uint8Array<ArrayBuffer> | null>;
+  onTogglePlay: () => void;
+  onPrev: () => void;
+  onNext: () => void;
+  onSeek: (ratio: number) => void;
+  onToggleShuffle: () => void;
+  onCycleRepeat: () => void;
+}
+
+export const WatchPlayerView: React.FC<WatchPlayerViewProps> = ({
+  currentSong,
+  isPlaying,
+  isShuffle,
+  repeatMode,
+  waveTheme,
+  progressRatio,
+  currentTimeText,
+  totalTimeText,
+  scStatus,
+  offlineMode,
+  analyserRef,
+  dataArrayRef,
+  onTogglePlay,
+  onPrev,
+  onNext,
+  onSeek,
+  onToggleShuffle,
+  onCycleRepeat,
+}) => {
+  const m = useWatchMetrics();
+  const titleWrapRef = useRef<HTMLDivElement | null>(null);
+  const titleTextRef = useRef<HTMLSpanElement | null>(null);
+  const vizSlotRef = useRef<HTMLDivElement | null>(null);
+  const [shouldMarquee, setShouldMarquee] = useState(false);
+  const [vizSize, setVizSize] = useState(124);
+
+  const displayTitle = currentSong
+    ? currentSong.title
+    : offlineMode
+      ? 'CHƯA CÓ NHẠC OFFLINE'
+      : scStatus === 'error'
+        ? 'LỖI KẾT NỐI SOUNDCLOUD'
+        : 'ĐANG TẢI PLAYLIST...';
+
+  const displayArtist = currentSong?.artist
+    ? currentSong.artist
+    : offlineMode
+      ? 'Nhạc offline · 1chai65'
+      : '1chai65 · SoundCloud';
+
+  useEffect(() => {
+    const check = () => {
+      if (titleWrapRef.current && titleTextRef.current) {
+        setShouldMarquee(
+          titleTextRef.current.scrollWidth > titleWrapRef.current.clientWidth + 4,
+        );
+      }
+    };
+    const id = requestAnimationFrame(check);
+    return () => cancelAnimationFrame(id);
+  }, [displayTitle, m.width, m.titlePx]);
+
+  useEffect(() => {
+    const el = vizSlotRef.current;
+    if (!el) return;
+    const measure = () => {
+      const side = Math.min(el.clientWidth, el.clientHeight);
+      if (side > 0) {
+        const clamped = Math.max(56, Math.min(Math.floor(side) - 4, 280));
+        setVizSize(clamped);
+      }
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [m.width, m.height]);
+
+  const handleSeekPointer = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.stopPropagation();
+    const rect = e.currentTarget.getBoundingClientRect();
+    const ratio = (e.clientX - rect.left) / rect.width;
+    onSeek(ratio);
+  };
+
+  const accentBg =
+    waveTheme === 'cyan'
+      ? 'bg-cyan-400 text-black shadow-[0_0_20px_rgba(0,245,212,0.45)]'
+      : waveTheme === 'white'
+        ? 'bg-white text-black shadow-[0_0_18px_rgba(255,255,255,0.35)]'
+        : 'bg-[#ff2e88] text-white shadow-[0_0_22px_rgba(255,46,136,0.55)]';
+
+  const progressGradient =
+    waveTheme === 'cyan'
+      ? 'linear-gradient(90deg,#00f5d4,#38bdf8)'
+      : waveTheme === 'white'
+        ? 'linear-gradient(90deg,#e2e8f0,#ffffff)'
+        : waveTheme === 'rainbow'
+          ? 'linear-gradient(90deg,#ff2e88,#facc15,#00f5d4,#a855f7)'
+          : 'linear-gradient(90deg,#ff2e88,#f472b6)';
+
+  const iconPlaySize = Math.round(m.playBtn * 0.44);
+  const iconSkipSize = Math.round(m.skipBtn * 0.44);
+  const iconModeSize = Math.round(m.modeBtn * 0.44);
+  const ctrlGap = m.tier === 'micro' ? 6 : m.tier === 'large' ? 14 : 9;
+
+  return (
+    <div
+      className="flex flex-col items-center justify-between h-full w-full select-none overflow-hidden"
+      style={{
+        paddingLeft: m.padX,
+        paddingRight: m.padX,
+        paddingTop: m.tier === 'micro' ? 2 : 4,
+        paddingBottom: m.tier === 'micro' ? 3 : 6,
+      }}
+    >
+      {/* Spinning vinyl & circular wave visualizer (tap disc to play/pause) */}
+      <div
+        ref={vizSlotRef}
+        className="flex items-center justify-center flex-1 min-h-0 w-full overflow-hidden"
+      >
+        <VinylVisualizer
+          isPlaying={isPlaying}
+          isSC={Boolean(currentSong?.isSC)}
+          waveTheme={waveTheme}
+          analyserRef={analyserRef}
+          dataArrayRef={dataArrayRef}
+          size={vizSize}
+          onTogglePlay={onTogglePlay}
+        />
+      </div>
+
+      {/* Track Title + Artist */}
+      <div className="w-full text-center px-1 shrink-0">
+        <div
+          ref={titleWrapRef}
+          className="w-full overflow-hidden whitespace-nowrap"
+        >
+          <span
+            ref={titleTextRef}
+            className={`inline-block font-bold tracking-tight text-white leading-tight ${
+              shouldMarquee ? 'marquee-run' : ''
+            }`}
+            style={{ fontSize: m.titlePx }}
+          >
+            {displayTitle}
+          </span>
+        </div>
+        {m.showArtist && (
+          <p
+            className="text-zinc-400 truncate mt-0.5 leading-tight"
+            style={{ fontSize: m.artistPx }}
+          >
+            {displayArtist}
+          </p>
+        )}
+      </div>
+
+      {/* Touch Seek Bar */}
+      <div
+        className="w-full shrink-0"
+        style={{ marginTop: m.tier === 'micro' ? 2 : m.tier === 'large' ? 10 : 6 }}
+        data-no-swipe="true"
+      >
+        <div
+          role="slider"
+          aria-label="Thanh tiến trình bài hát"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(progressRatio * 100)}
+          tabIndex={0}
+          onPointerDown={handleSeekPointer}
+          className="w-full flex items-center cursor-pointer touch-none"
+          style={{ height: m.tier === 'micro' ? 16 : m.tier === 'large' ? 24 : 20 }}
+        >
+          <div
+            className="w-full bg-white/15 rounded-full relative overflow-visible"
+            style={{ height: m.tier === 'micro' ? 4 : m.tier === 'large' ? 6 : 5 }}
+          >
+            <div
+              className="h-full rounded-full relative"
+              style={{
+                width: `${Math.max(0, Math.min(100, progressRatio * 100))}%`,
+                background: progressGradient,
+              }}
+            >
+              <span
+                className="absolute right-0 translate-x-1/2 top-1/2 -translate-y-1/2 rounded-full bg-white shadow-md"
+                style={{
+                  width: m.tier === 'micro' ? 9 : m.tier === 'large' ? 13 : 11,
+                  height: m.tier === 'micro' ? 9 : m.tier === 'large' ? 13 : 11,
+                }}
+              />
+            </div>
+          </div>
+        </div>
+        <div
+          className="flex justify-between font-mono-num text-zinc-400"
+          style={{
+            fontSize: m.tier === 'micro' ? 9 : m.tier === 'large' ? 11.5 : 10,
+            marginTop: m.tier === 'micro' ? -2 : -1,
+          }}
+        >
+          <span>{currentTimeText}</span>
+          <span>{totalTimeText}</span>
+        </div>
+      </div>
+
+      {/* Auto-scaled Transport Controls */}
+      <div
+        className="flex items-center justify-center w-full shrink-0"
+        style={{
+          gap: ctrlGap,
+          marginTop: m.tier === 'micro' ? 2 : m.tier === 'large' ? 8 : 4,
+        }}
+      >
+        <button
+          type="button"
+          onClick={onToggleShuffle}
+          aria-label="Phát ngẫu nhiên"
+          title="Phát ngẫu nhiên"
+          className={`flex items-center justify-center rounded-full transition-colors cursor-pointer shrink-0 ${
+            isShuffle
+              ? 'text-[#ff2e88] bg-[#ff2e88]/15'
+              : 'text-zinc-400 hover:text-white active:bg-white/10'
+          }`}
+          style={{ width: m.modeBtn, height: m.modeBtn }}
+        >
+          <Shuffle style={{ width: iconModeSize, height: iconModeSize }} />
+        </button>
+
+        <button
+          type="button"
+          onClick={onPrev}
+          aria-label="Bài trước"
+          title="Bài trước"
+          className="flex items-center justify-center rounded-full bg-white/10 text-white active:scale-95 active:bg-white/20 transition cursor-pointer shrink-0"
+          style={{ width: m.skipBtn, height: m.skipBtn }}
+        >
+          <SkipBack
+            className="fill-current"
+            style={{ width: iconSkipSize, height: iconSkipSize }}
+          />
+        </button>
+
+        <button
+          type="button"
+          onClick={onTogglePlay}
+          aria-label={isPlaying ? 'Tạm dừng' : 'Phát'}
+          title={isPlaying ? 'Tạm dừng' : 'Phát'}
+          className={`flex items-center justify-center rounded-full active:scale-95 transition cursor-pointer shrink-0 ${accentBg}`}
+          style={{ width: m.playBtn, height: m.playBtn }}
+        >
+          {isPlaying ? (
+            <Pause
+              className="fill-current"
+              style={{ width: iconPlaySize, height: iconPlaySize }}
+            />
+          ) : (
+            <Play
+              className="fill-current ml-0.5"
+              style={{ width: iconPlaySize, height: iconPlaySize }}
+            />
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={onNext}
+          aria-label="Bài tiếp"
+          title="Bài tiếp"
+          className="flex items-center justify-center rounded-full bg-white/10 text-white active:scale-95 active:bg-white/20 transition cursor-pointer shrink-0"
+          style={{ width: m.skipBtn, height: m.skipBtn }}
+        >
+          <SkipForward
+            className="fill-current"
+            style={{ width: iconSkipSize, height: iconSkipSize }}
+          />
+        </button>
+
+        <button
+          type="button"
+          onClick={onCycleRepeat}
+          aria-label="Lặp lại"
+          title={
+            repeatMode === 0
+              ? 'Lặp: Tắt'
+              : repeatMode === 1
+                ? 'Lặp: Tất cả'
+                : 'Lặp: 1 bài'
+          }
+          className={`flex items-center justify-center rounded-full transition-colors cursor-pointer shrink-0 ${
+            repeatMode > 0
+              ? 'text-[#ff2e88] bg-[#ff2e88]/15'
+              : 'text-zinc-400 hover:text-white active:bg-white/10'
+          }`}
+          style={{ width: m.modeBtn, height: m.modeBtn }}
+        >
+          {repeatMode === 2 ? (
+            <Repeat1 style={{ width: iconModeSize, height: iconModeSize }} />
+          ) : (
+            <Repeat style={{ width: iconModeSize, height: iconModeSize }} />
+          )}
+        </button>
+      </div>
+    </div>
+  );
+};
