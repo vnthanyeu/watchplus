@@ -54,6 +54,7 @@ export interface ChatEntry {
   mine?: boolean;
   voiceUrl?: string;
   voiceDur?: number;
+  voiceWave?: string;
 }
 
 export interface PmThread {

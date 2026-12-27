@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  Download,
   Maximize2,
   Minimize2,
   Watch,
@@ -178,8 +179,8 @@ export const DesktopStudioFrame: React.FC<DesktopStudioFrameProps> = ({
             </div>
           </div>
 
-          {/* Primary Preview Action + Links */}
-          <div className="space-y-3 pt-2 border-t border-white/10">
+          {/* Primary Preview Action + Download HTML + Links */}
+          <div className="space-y-2.5 pt-2 border-t border-white/10">
             <button
               type="button"
               onClick={onToggleFullscreen}
@@ -188,6 +189,17 @@ export const DesktopStudioFrame: React.FC<DesktopStudioFrameProps> = ({
               <Maximize2 className="w-4 h-4" />
               <span>Xem toàn màn hình</span>
             </button>
+
+            {typeof window !== 'undefined' && window.location.protocol !== 'file:' && (
+              <a
+                href="/1chai65-watch.html"
+                download="1chai65-watch.html"
+                className="w-full h-10 rounded-xl bg-zinc-900 border border-white/15 text-white text-[12.5px] font-semibold flex items-center justify-center gap-2 hover:bg-zinc-800 active:scale-[0.98] transition"
+              >
+                <Download className="w-4 h-4 text-[#ff2e88]" />
+                <span>Tải file HTML</span>
+              </a>
+            )}
 
             <div className="flex items-center justify-center gap-5 text-[12px] text-zinc-400">
               <a

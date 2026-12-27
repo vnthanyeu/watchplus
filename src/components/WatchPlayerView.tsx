@@ -123,12 +123,12 @@ export const WatchPlayerView: React.FC<WatchPlayerViewProps> = ({
         ? 'linear-gradient(90deg,#e2e8f0,#ffffff)'
         : waveTheme === 'rainbow'
           ? 'linear-gradient(90deg,#ff2e88,#facc15,#00f5d4,#a855f7)'
-          : 'linear-gradient(90deg,#ff2e88,#f472b6)';
+          : 'linear-gradient(90deg,#ff2e88,#f472b6,#00f5d4)';
 
   const iconPlaySize = Math.round(m.playBtn * 0.44);
   const iconSkipSize = Math.round(m.skipBtn * 0.44);
   const iconModeSize = Math.round(m.modeBtn * 0.44);
-  const ctrlGap = m.tier === 'micro' ? 6 : m.tier === 'large' ? 14 : 9;
+  const ctrlGap = m.tier === 'micro' ? 4 : m.tier === 'large' ? 12 : 7;
 
   return (
     <div
@@ -232,12 +232,16 @@ export const WatchPlayerView: React.FC<WatchPlayerViewProps> = ({
         </div>
       </div>
 
-      {/* Auto-scaled Transport Controls */}
+      {/* Auto-scaled Transport Controls inside Smoked Glass Capsule */}
       <div
-        className="flex items-center justify-center w-full shrink-0"
+        className="flex items-center justify-center rounded-full glass-capsule shrink-0 max-w-full"
         style={{
           gap: ctrlGap,
           marginTop: m.tier === 'micro' ? 2 : m.tier === 'large' ? 8 : 4,
+          paddingLeft: m.tier === 'micro' ? 6 : m.tier === 'large' ? 12 : 8,
+          paddingRight: m.tier === 'micro' ? 6 : m.tier === 'large' ? 12 : 8,
+          paddingTop: m.tier === 'micro' ? 3 : 5,
+          paddingBottom: m.tier === 'micro' ? 3 : 5,
         }}
       >
         <button

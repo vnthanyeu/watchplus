@@ -21,12 +21,18 @@ interface UseChatOptions {
   onToast: (msg: string) => void;
 }
 
+const VOICE_MAX_CHARS = 800000;
+const VOICE_BARS = 28;
+const VOICE_DATA_RE = /^data:audio\/[\w.+-]+(;[\w=.,+-]+)*;base64,/;
+
 interface RawChatPayload {
   t?: string;
   id?: string;
   u?: string;
   m?: string;
   a?: string;
+  d?: number;
+  w?: string;
   dur?: number;
   ad?: number | boolean;
   to?: string;
@@ -34,6 +40,29 @@ interface RawChatPayload {
   tid?: string;
   k?: string;
   ts?: number;
+}
+
+function parseVoicePayload(
+  p: RawChatPayload,
+): { a: string; d: number; w: string } | null {
+  if (
+    typeof p.a !== 'string' ||
+    p.a.length > VOICE_MAX_CHARS ||
+    !VOICE_DATA_RE.test(p.a.slice(0, 100))
+  ) {
+    return null;
+  }
+  const rawDur =
+    typeof p.d === 'number' || typeof p.d === 'string'
+      ? Number(p.d)
+      : Number(p.dur);
+  return {
+    a: p.a,
+    d: Math.min(120, Math.max(0, Number.isFinite(rawDur) ? rawDur : 0)),
+    w: String(p.w || '')
+      .replace(/[^1-9]/g, '')
+      .slice(0, VOICE_BARS),
+  };
 }
 
 export function useChat({ active, onToast }: UseChatOptions) {
@@ -246,7 +275,8 @@ export function useChat({ active, onToast }: UseChatOptions) {
         const to = String(p.to || '').slice(0, 40);
         if (uid !== myId && to !== myId) return;
         const text = String(p.m || '').slice(0, 300);
-        if (!text.trim()) return;
+        const voice = parseVoicePayload(p);
+        if (!text.trim() && !voice) return;
         usersMapRef.current.set(uid, {
           id: uid,
           n: uname,
@@ -257,6 +287,31 @@ export function useChat({ active, onToast }: UseChatOptions) {
         const peerId = mine ? to : uid;
         if (!peerId || peerId === myId) return;
         const peerName = mine ? String(p.tn || '?').slice(0, 16) : uname;
+
+        const entry: ChatEntry = voice
+          ? {
+              key,
+              kind: 'voice',
+              id: uid,
+              u: uname,
+              ad: Boolean(p.ad),
+              text: text.trim() || 'Tin nhắn thoại',
+              timeMs: tMs,
+              mine,
+              voiceUrl: voice.a,
+              voiceDur: voice.d,
+              voiceWave: voice.w,
+            }
+          : {
+              key,
+              kind: 'msg',
+              id: uid,
+              u: uname,
+              ad: Boolean(p.ad),
+              text,
+              timeMs: tMs,
+              mine,
+            };
 
         setPmThreads((prev) => {
           const existing = prev[peerId] ?? {
@@ -280,25 +335,17 @@ export function useChat({ active, onToast }: UseChatOptions) {
               ...existing,
               name: mine ? existing.name : uname,
               unread: shouldUnread ? existing.unread + 1 : existing.unread,
-              entries: [
-                ...existing.entries,
-                {
-                  key,
-                  kind: 'msg' as const,
-                  id: uid,
-                  u: uname,
-                  ad: Boolean(p.ad),
-                  text,
-                  timeMs: tMs,
-                  mine,
-                },
-              ].slice(-120),
+              entries: [...existing.entries, entry].slice(-120),
             },
           };
         });
 
         if (!mine && live && activeThreadRef.current !== peerId) {
-          onToast(`💬 ${uname}: ${text.slice(0, 28)}`);
+          onToast(
+            voice
+              ? `🎤 ${uname} gửi tin nhắn thoại`
+              : `💬 ${uname}: ${text.slice(0, 28)}`,
+          );
         }
         syncOnline();
         return;
@@ -307,17 +354,8 @@ export function useChat({ active, onToast }: UseChatOptions) {
       if (p.t === 'voice') {
         if (seenRef.current.has(key)) return;
         seenRef.current.add(key);
-        const audioData = typeof p.a === 'string' ? p.a : '';
-        if (
-          !audioData.startsWith('data:audio/') ||
-          audioData.length > 400000
-        ) {
-          return;
-        }
-        const dur =
-          typeof p.dur === 'number' && Number.isFinite(p.dur)
-            ? Math.max(1, Math.min(60, Math.round(p.dur)))
-            : 1;
+        const voice = parseVoicePayload(p);
+        if (!voice) return;
         usersMapRef.current.set(uid, {
           id: uid,
           n: uname,
@@ -365,8 +403,9 @@ export function useChat({ active, onToast }: UseChatOptions) {
                     text: 'Tin nhắn thoại',
                     timeMs: tMs,
                     mine,
-                    voiceUrl: audioData,
-                    voiceDur: dur,
+                    voiceUrl: voice.a,
+                    voiceDur: voice.d,
+                    voiceWave: voice.w,
                   },
                 ].slice(-120),
               },
@@ -385,8 +424,9 @@ export function useChat({ active, onToast }: UseChatOptions) {
             text: 'Tin nhắn thoại',
             timeMs: tMs,
             mine: uid === myId,
-            voiceUrl: audioData,
-            voiceDur: dur,
+            voiceUrl: voice.a,
+            voiceDur: voice.d,
+            voiceWave: voice.w,
           });
           if (uid !== myId && live && (!activeRef.current || activeThreadRef.current !== 'room')) {
             setRoomUnread((c) => c + 1);
@@ -400,23 +440,40 @@ export function useChat({ active, onToast }: UseChatOptions) {
         if (seenRef.current.has(key)) return;
         seenRef.current.add(key);
         const text = String(p.m || '').slice(0, 300);
-        if (!text.trim()) return;
+        const voice = parseVoicePayload(p);
+        if (!text.trim() && !voice) return;
         usersMapRef.current.set(uid, {
           id: uid,
           n: uname,
           t: tMs,
           ad: Boolean(p.ad),
         });
-        appendRoom({
-          key,
-          kind: 'msg',
-          id: uid,
-          u: uname,
-          ad: Boolean(p.ad),
-          text,
-          timeMs: tMs,
-          mine: uid === myId,
-        });
+        appendRoom(
+          voice
+            ? {
+                key,
+                kind: 'voice',
+                id: uid,
+                u: uname,
+                ad: Boolean(p.ad),
+                text: text.trim() || 'Tin nhắn thoại',
+                timeMs: tMs,
+                mine: uid === myId,
+                voiceUrl: voice.a,
+                voiceDur: voice.d,
+                voiceWave: voice.w,
+              }
+            : {
+                key,
+                kind: 'msg',
+                id: uid,
+                u: uname,
+                ad: Boolean(p.ad),
+                text,
+                timeMs: tMs,
+                mine: uid === myId,
+              },
+        );
         if (uid !== myId && live && (!activeRef.current || activeThreadRef.current !== 'room')) {
           setRoomUnread((c) => c + 1);
         }
@@ -663,13 +720,13 @@ export function useChat({ active, onToast }: UseChatOptions) {
   );
 
   const sendVoiceMessage = useCallback(
-    (dataUrl: string, durationSec: number): boolean => {
-      if (!dataUrl.startsWith('data:audio/')) {
+    (dataUrl: string, durationSec: number, wave: string): boolean => {
+      if (!VOICE_DATA_RE.test(dataUrl.slice(0, 100))) {
         onToast('Định dạng âm thanh không hợp lệ');
         return false;
       }
-      if (dataUrl.length > 380000) {
-        onToast('Tin nhắn thoại quá lớn, thử ghi ngắn hơn');
+      if (dataUrl.length > VOICE_MAX_CHARS) {
+        onToast('Tin nhắn thoại quá lớn');
         return false;
       }
       if (banUntil() > Date.now()) {
@@ -677,23 +734,28 @@ export function useChat({ active, onToast }: UseChatOptions) {
         return false;
       }
       const now = Date.now();
-      if (now - lastSendRef.current < 900) {
+      if (now - lastSendRef.current < 1000) {
         onToast('Gửi chậm một chút nhé!');
         return false;
       }
       lastSendRef.current = now;
 
-      const dur = Math.max(1, Math.min(30, Math.round(durationSec)));
+      const d = Math.round(Math.min(120, Math.max(0, durationSec)) * 10) / 10;
+      const w = String(wave || '')
+        .replace(/[^1-9]/g, '')
+        .slice(0, VOICE_BARS);
       const thread = activeThreadRef.current;
       const promise =
         thread === 'room'
-          ? chatSend({ t: 'voice', a: dataUrl, dur })
+          ? chatSend({ t: 'msg', m: '', a: dataUrl, d, w })
           : chatSend({
-              t: 'voice',
+              t: 'pm',
               to: thread,
               tn: pmThreads[thread]?.name ?? '?',
+              m: '',
               a: dataUrl,
-              dur,
+              d,
+              w,
             });
 
       promise.catch((err: Error) => {

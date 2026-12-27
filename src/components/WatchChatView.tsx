@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Crown,
   MessageCircle,
@@ -7,6 +7,7 @@ import {
   Play,
   Send,
   Smile,
+  Trash2,
   UserPen,
   Users,
   X,
@@ -20,7 +21,15 @@ import {
 } from '../types/music';
 import { EMO_LIST, nickColor, parseEmoticons } from '../utils/chatUtils';
 
-const MAX_VOICE_SEC = 15;
+const VOICE_MAX_S = 60;
+const VOICE_MIN_MS = 800;
+const VOICE_MAX_CHARS = 800000;
+const VOICE_BARS = 28;
+const LOCK_TAP_MS = 450;
+const SWIPE_CANCEL_PX = 56;
+
+const fmtSec = (s: number) =>
+  `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
 
 interface WatchChatViewProps {
   myId: string;
@@ -33,13 +42,32 @@ interface WatchChatViewProps {
   onlineUsers: ChatUser[];
   roomUnread: number;
   onSend: (text: string) => boolean;
-  onSendVoice: (dataUrl: string, durationSec: number) => boolean;
+  onSendVoice: (dataUrl: string, durationSec: number, wave: string) => boolean;
   onChangeNick: (nick: string) => boolean;
   onOpenPM: (id: string, name: string) => void;
   onClosePM: (id: string) => void;
   onSelectThread: (id: string) => void;
   onKickUser: (id: string, name: string) => void;
+  onHoldMusic: () => boolean;
+  onReleaseMusic: (held: boolean) => void;
   onToast: (msg: string) => void;
+}
+
+interface RecSession {
+  starting: boolean;
+  stream?: MediaStream;
+  mr?: MediaRecorder;
+  chunks: Blob[];
+  mime: string;
+  startTs: number;
+  peaks: number[];
+  send: boolean;
+  dur: number;
+  held: boolean;
+  ac?: AudioContext;
+  an?: AnalyserNode | null;
+  buf?: Uint8Array<ArrayBuffer>;
+  tick?: ReturnType<typeof setInterval>;
 }
 
 function RichMessageText({ text }: { text: string }) {
@@ -63,52 +91,82 @@ interface VoiceBubbleProps {
   entryKey: string;
   voiceUrl: string;
   durationSec: number;
+  wave?: string;
   playingKey: string | null;
-  onPlayVoice: (key: string, url: string) => void;
+  isPaused: boolean;
+  progressSec: number;
+  progressRatio: number;
+  compact: boolean;
+  onPlayVoice: (key: string, url: string, durationSec: number) => void;
 }
 
 const VoiceBubble: React.FC<VoiceBubbleProps> = ({
   entryKey,
   voiceUrl,
   durationSec,
+  wave,
   playingKey,
+  isPaused,
+  progressSec,
+  progressRatio,
+  compact,
   onPlayVoice,
 }) => {
-  const active = playingKey === entryKey;
-  const durLabel = `0:${String(Math.max(1, Math.round(durationSec))).padStart(2, '0')}`;
+  const isCurrent = playingKey === entryKey;
+  const activePlaying = isCurrent && !isPaused;
+  const cleanWave = (wave || '').replace(/[^1-9]/g, '').slice(0, VOICE_BARS);
+  const litBars = isCurrent ? Math.round(Math.min(1, Math.max(0, progressRatio)) * VOICE_BARS) : 0;
+  const displaySec = isCurrent ? progressSec : durationSec;
+
   return (
     <button
       type="button"
-      onClick={() => onPlayVoice(entryKey, voiceUrl)}
-      className="mt-1 flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-black/40 border border-white/10 active:scale-[0.98] transition cursor-pointer w-full max-w-[190px]"
+      onClick={() => onPlayVoice(entryKey, voiceUrl, durationSec)}
+      aria-label={activePlaying ? 'Tạm dừng tin nhắn thoại' : 'Nghe tin nhắn thoại'}
+      className={`mt-1 flex items-center gap-1.5 px-2 py-1.5 rounded-xl glass-surface active:scale-[0.98] transition cursor-pointer w-full ${
+        compact ? 'max-w-[180px]' : 'max-w-[235px]'
+      }`}
     >
       <span
-        className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${
-          active ? 'bg-cyan-400 text-black' : 'bg-[#ff2e88] text-white'
+        className={`rounded-full flex items-center justify-center shrink-0 transition-colors ${
+          compact ? 'w-5 h-5' : 'w-6 h-6'
+        } ${
+          activePlaying
+            ? 'bg-cyan-400 text-black shadow-[0_0_10px_rgba(0,245,212,0.5)]'
+            : 'bg-[#ff2e88] text-white'
         }`}
       >
-        {active ? (
-          <Pause className="w-3 h-3 fill-current" />
+        {activePlaying ? (
+          <Pause className={compact ? 'w-2.5 h-2.5 fill-current' : 'w-3 h-3 fill-current'} />
         ) : (
-          <Play className="w-3 h-3 fill-current ml-0.5" />
+          <Play
+            className={`${compact ? 'w-2.5 h-2.5' : 'w-3 h-3'} fill-current ml-0.5`}
+          />
         )}
       </span>
-      <span className="flex items-center gap-[2px] flex-1 h-4 overflow-hidden">
-        {[5, 11, 8, 14, 9, 13, 6, 12, 8, 10, 6, 9].map((h, i) => (
-          <span
-            key={i}
-            className={`w-[2px] rounded-full ${
-              active ? 'bg-cyan-400 eq-bar' : 'bg-white/45'
-            }`}
-            style={{
-              height: h,
-              animationDelay: active ? `${(i % 5) * 0.12}s` : undefined,
-            }}
-          />
-        ))}
+
+      <span className="flex items-center justify-between gap-[1.5px] flex-1 min-w-0 h-5 overflow-hidden">
+        {Array.from({ length: VOICE_BARS }).map((_, i) => {
+          const lv =
+            cleanWave.length >= 8
+              ? Number(cleanWave[Math.floor((i * cleanWave.length) / VOICE_BARS)])
+              : 3 + ((i * 7) % 5);
+          const barH = compact ? Math.round(3 + lv * 1.45) : 4 + lv * 1.7;
+          const lit = i < litBars;
+          return (
+            <span
+              key={i}
+              className={`flex-1 max-w-[2.5px] min-w-[1.5px] rounded-full transition-colors ${
+                lit ? 'bg-cyan-400' : 'bg-white/35'
+              }`}
+              style={{ height: barH }}
+            />
+          );
+        })}
       </span>
-      <span className="font-mono-num text-[10px] text-zinc-300 shrink-0">
-        {durLabel}
+
+      <span className="font-mono-num text-[9.5px] text-zinc-200 shrink-0 min-w-[24px] text-right">
+        {fmtSec(displaySec)}
       </span>
     </button>
   );
@@ -131,6 +189,8 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
   onClosePM,
   onSelectThread,
   onKickUser,
+  onHoldMusic,
+  onReleaseMusic,
   onToast,
 }) => {
   const m = useWatchMetrics();
@@ -142,19 +202,38 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
   const [pendingKick, setPendingKick] = useState<ChatUser | null>(null);
   const logRef = useRef<HTMLDivElement | null>(null);
 
-  // Voice recording state
+  // Voice recording state (Zalo-style: hold to record, release to send, swipe left to cancel, tap to lock hands-free)
   const [recording, setRecording] = useState(false);
-  const [recSec, setRecSec] = useState(0);
-  const recorderRef = useRef<MediaRecorder | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
-  const chunksRef = useRef<Blob[]>([]);
-  const cancelRecRef = useRef(false);
-  const recStartRef = useRef(0);
-  const recTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const [recLocked, setRecLocked] = useState(false);
+  const [recCancelZone, setRecCancelZone] = useState(false);
+  const [recElapsedSec, setRecElapsedSec] = useState(0);
 
-  // Voice playback state
+  const recRef = useRef<RecSession | null>(null);
+  const recLockedRef = useRef(false);
+  const micDownRef = useRef<{ x: number; cancel: boolean; up: boolean } | null>(null);
+  const recSendBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  // Stable refs for callbacks used inside asynchronous recorder/audio listeners
+  const onSendVoiceRef = useRef(onSendVoice);
+  const onHoldMusicRef = useRef(onHoldMusic);
+  const onReleaseMusicRef = useRef(onReleaseMusic);
+  const onToastRef = useRef(onToast);
+  onSendVoiceRef.current = onSendVoice;
+  onHoldMusicRef.current = onHoldMusic;
+  onReleaseMusicRef.current = onReleaseMusic;
+  onToastRef.current = onToast;
+
+  // Voice playback state (single shared HTMLAudioElement matching index_92dcff1a.html)
   const [playingVoiceKey, setPlayingVoiceKey] = useState<string | null>(null);
+  const [voicePaused, setVoicePaused] = useState(true);
+  const [voiceProgressSec, setVoiceProgressSec] = useState(0);
+  const [voiceProgressRatio, setVoiceProgressRatio] = useState(0);
   const voiceAudioRef = useRef<HTMLAudioElement | null>(null);
+  const voiceCurRef = useRef<{
+    key: string;
+    dur: number;
+    held: boolean;
+  } | null>(null);
 
   const threadList = Object.values(pmThreads);
   const activePm = activeThread !== 'room' ? pmThreads[activeThread] : undefined;
@@ -171,158 +250,381 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
     }
   }, [entries.length, activeThread]);
 
-  const cleanupStream = () => {
-    if (recTimerRef.current) {
-      clearInterval(recTimerRef.current);
-      recTimerRef.current = null;
+  const stopVoicePlayback = useCallback(() => {
+    if (voiceAudioRef.current) {
+      voiceAudioRef.current.pause();
     }
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((t) => t.stop());
-      streamRef.current = null;
-    }
-    recorderRef.current = null;
-    setRecording(false);
-    setRecSec(0);
-  };
-
-  useEffect(() => {
-    return () => {
-      cancelRecRef.current = true;
-      if (recorderRef.current && recorderRef.current.state !== 'inactive') {
-        try {
-          recorderRef.current.stop();
-        } catch {
-          // ignore
-        }
-      }
-      cleanupStream();
-      if (voiceAudioRef.current) {
-        voiceAudioRef.current.pause();
-        voiceAudioRef.current = null;
-      }
-    };
+    const cur = voiceCurRef.current;
+    if (!cur) return;
+    voiceCurRef.current = null;
+    setPlayingVoiceKey(null);
+    setVoicePaused(true);
+    setVoiceProgressSec(0);
+    setVoiceProgressRatio(0);
+    onReleaseMusicRef.current(cur.held);
   }, []);
 
-  const stopRecording = (cancel: boolean) => {
-    cancelRecRef.current = cancel;
-    const rec = recorderRef.current;
-    if (rec && rec.state !== 'inactive') {
-      try {
-        rec.stop();
-      } catch {
-        cleanupStream();
-      }
-    } else {
-      cleanupStream();
-    }
-  };
+  const resetRecUI = useCallback(() => {
+    recLockedRef.current = false;
+    setRecording(false);
+    setRecLocked(false);
+    setRecCancelZone(false);
+    setRecElapsedSec(0);
+  }, []);
 
-  const startRecording = async () => {
-    if (recording) {
-      stopRecording(false);
+  const lockRecording = useCallback(() => {
+    const r = recRef.current;
+    if (!r || r.starting) return;
+    recLockedRef.current = true;
+    setRecLocked(true);
+    setRecCancelZone(false);
+    requestAnimationFrame(() => recSendBtnRef.current?.focus());
+  }, []);
+
+  const finishRecording = useCallback((r: RecSession) => {
+    if (r.stream) {
+      r.stream.getTracks().forEach((t) => t.stop());
+    }
+    if (r.ac) {
+      try {
+        r.ac.close();
+      } catch {
+        // ignore
+      }
+    }
+    onReleaseMusicRef.current(r.held);
+
+    if (!r.send) return;
+    if (r.dur * 1000 < VOICE_MIN_MS) {
+      onToastRef.current('Ghi âm quá ngắn, hãy giữ nút mic lâu hơn');
       return;
     }
+
+    const pk = r.peaks;
+    const mx = Math.max(...pk, 0.05);
+    let w = '';
+    for (let i = 0; i < VOICE_BARS; i++) {
+      const start = Math.floor((i * pk.length) / VOICE_BARS);
+      const end = Math.max(Math.floor(((i + 1) * pk.length) / VOICE_BARS), start + 1);
+      const seg = pk.slice(start, end);
+      const segMax = Math.max(...seg, 0);
+      w += String(Math.max(1, Math.min(9, Math.round((segMax / mx) * 9))));
+    }
+
+    const blob = new Blob(r.chunks, { type: r.mime });
+    if (blob.size === 0) return;
+
+    const fr = new FileReader();
+    fr.onload = () => {
+      const url = typeof fr.result === 'string' ? fr.result : '';
+      if (!url) return;
+      if (url.length > VOICE_MAX_CHARS) {
+        onToastRef.current('Tin nhắn thoại quá lớn');
+        return;
+      }
+      onSendVoiceRef.current(url, r.dur, w);
+    };
+    fr.readAsDataURL(blob);
+  }, []);
+
+  const stopRecording = useCallback(
+    (send: boolean) => {
+      const r = recRef.current;
+      if (!r) return;
+      recRef.current = null;
+      micDownRef.current = null;
+      resetRecUI();
+      if (r.starting) return;
+      if (r.tick) clearInterval(r.tick);
+      r.send = send;
+      r.dur = (Date.now() - r.startTs) / 1000;
+      try {
+        if (r.mr && r.mr.state !== 'inactive') {
+          r.mr.stop();
+        } else {
+          finishRecording(r);
+        }
+      } catch {
+        finishRecording(r);
+      }
+    },
+    [finishRecording, resetRecUI],
+  );
+
+  const startRecording = useCallback(async (): Promise<boolean> => {
+    if (recRef.current) return false;
     if (
       typeof navigator === 'undefined' ||
       !navigator.mediaDevices?.getUserMedia ||
       typeof MediaRecorder === 'undefined'
     ) {
-      onToast('Thiết bị không hỗ trợ ghi âm');
-      return;
+      onToastRef.current('Thiết bị không hỗ trợ ghi âm (cần https)');
+      return false;
     }
 
+    stopVoicePlayback();
     setShowEmoji(false);
     setShowUsers(false);
 
+    const r: RecSession = {
+      starting: true,
+      chunks: [],
+      mime: 'audio/webm',
+      startTs: 0,
+      peaks: [],
+      send: false,
+      dur: 0,
+      held: false,
+    };
+    recRef.current = r;
+    setRecording(true);
+    setRecElapsedSec(0);
+
+    let stream: MediaStream;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      streamRef.current = stream;
-
-      const mimeCandidates = [
-        'audio/webm;codecs=opus',
-        'audio/webm',
-        'audio/mp4',
-        'audio/ogg;codecs=opus',
-      ];
-      const mimeType = mimeCandidates.find((t) =>
-        MediaRecorder.isTypeSupported(t),
-      );
-      const recorder = new MediaRecorder(stream, {
-        ...(mimeType ? { mimeType } : {}),
-        audioBitsPerSecond: 16000,
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true },
       });
+    } catch (err) {
+      if (recRef.current === r) {
+        recRef.current = null;
+        resetRecUI();
+      }
+      const denied = err instanceof Error && err.name === 'NotAllowedError';
+      onToastRef.current(
+        denied ? 'Bạn chưa cho phép dùng micro' : 'Không mở được micro',
+      );
+      return false;
+    }
 
-      chunksRef.current = [];
-      cancelRecRef.current = false;
-      recStartRef.current = Date.now();
-      recorderRef.current = recorder;
+    if (recRef.current !== r) {
+      stream.getTracks().forEach((t) => t.stop());
+      return false;
+    }
 
-      recorder.ondataavailable = (ev) => {
-        if (ev.data && ev.data.size > 0) chunksRef.current.push(ev.data);
-      };
-
-      recorder.onstop = () => {
-        const shouldCancel = cancelRecRef.current;
-        const elapsedSec = Math.max(
-          1,
-          Math.round((Date.now() - recStartRef.current) / 1000),
-        );
-        const type = recorder.mimeType || mimeType || 'audio/webm';
-        const blob = new Blob(chunksRef.current, { type });
-        chunksRef.current = [];
-        cleanupStream();
-
-        if (shouldCancel || blob.size === 0) return;
-
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          const dataUrl = typeof reader.result === 'string' ? reader.result : '';
-          if (dataUrl) {
-            onSendVoice(dataUrl, elapsedSec);
-          }
-        };
-        reader.readAsDataURL(blob);
-      };
-
-      recorder.start();
-      setRecording(true);
-      setRecSec(0);
-
-      recTimerRef.current = setInterval(() => {
-        const sec = Math.floor((Date.now() - recStartRef.current) / 1000);
-        setRecSec(sec);
-        if (sec >= MAX_VOICE_SEC) {
-          stopRecording(false);
+    const mimeCandidates = [
+      'audio/mp4;codecs=mp4a.40.2',
+      'audio/mp4',
+      'audio/webm;codecs=opus',
+      'audio/webm',
+      'audio/ogg;codecs=opus',
+    ];
+    const mime =
+      mimeCandidates.find((t) => {
+        try {
+          return MediaRecorder.isTypeSupported(t);
+        } catch {
+          return false;
         }
-      }, 250);
+      }) || '';
+
+    let mr: MediaRecorder;
+    try {
+      mr = new MediaRecorder(stream, {
+        ...(mime ? { mimeType: mime } : {}),
+        audioBitsPerSecond: /mp4/.test(mime) ? 32000 : 24000,
+      });
     } catch {
-      cleanupStream();
-      onToast('Không có quyền micro');
+      stream.getTracks().forEach((t) => t.stop());
+      recRef.current = null;
+      resetRecUI();
+      onToastRef.current('Không khởi tạo được bộ ghi âm');
+      return false;
+    }
+
+    r.starting = false;
+    r.stream = stream;
+    r.mr = mr;
+    r.mime = mr.mimeType || mime || 'audio/webm';
+    r.startTs = Date.now();
+    r.held = onHoldMusicRef.current();
+
+    try {
+      const AC =
+        window.AudioContext ||
+        (window as Window & { webkitAudioContext?: typeof AudioContext })
+          .webkitAudioContext;
+      if (AC) {
+        const ac = new AC();
+        const an = ac.createAnalyser();
+        an.fftSize = 256;
+        ac.createMediaStreamSource(stream).connect(an);
+        r.ac = ac;
+        r.an = an;
+        r.buf = new Uint8Array(an.fftSize) as Uint8Array<ArrayBuffer>;
+      }
+    } catch {
+      r.an = null;
+    }
+
+    mr.ondataavailable = (ev) => {
+      if (ev.data && ev.data.size > 0) r.chunks.push(ev.data);
+    };
+    mr.onstop = () => finishRecording(r);
+    mr.start(250);
+
+    r.tick = setInterval(() => {
+      let lv = 0.2 + Math.random() * 0.3;
+      if (r.an && r.buf) {
+        r.an.getByteTimeDomainData(r.buf);
+        let sum = 0;
+        for (let i = 0; i < r.buf.length; i++) {
+          const x = (r.buf[i] - 128) / 128;
+          sum += x * x;
+        }
+        lv = Math.min(1, Math.sqrt(sum / r.buf.length) * 4);
+      }
+      r.peaks.push(lv);
+      const elapsedMs = Date.now() - r.startTs;
+      setRecElapsedSec(elapsedMs / 1000);
+      if (elapsedMs >= VOICE_MAX_S * 1000) {
+        stopRecording(true);
+        onToastRef.current(`Đã đạt tối đa ${VOICE_MAX_S} giây`);
+      }
+    }, 80);
+
+    return true;
+  }, [finishRecording, resetRecUI, stopRecording, stopVoicePlayback]);
+
+  // Setup single Audio element listeners once
+  useEffect(() => {
+    const audio = new Audio();
+    voiceAudioRef.current = audio;
+
+    const onPlay = () => setVoicePaused(false);
+    const onPause = () => {
+      if (!audio.ended) setVoicePaused(true);
+    };
+    const onEnded = () => stopVoicePlayback();
+    const onError = () => {
+      if (voiceCurRef.current) {
+        onToastRef.current('Không phát được tin nhắn thoại này');
+        stopVoicePlayback();
+      }
+    };
+    const onTimeUpdate = () => {
+      const cur = voiceCurRef.current;
+      if (!cur) return;
+      const tot =
+        cur.dur || (Number.isFinite(audio.duration) ? audio.duration : 0);
+      setVoiceProgressSec(audio.currentTime);
+      setVoiceProgressRatio(tot > 0 ? Math.min(1, audio.currentTime / tot) : 0);
+    };
+
+    audio.addEventListener('play', onPlay);
+    audio.addEventListener('pause', onPause);
+    audio.addEventListener('ended', onEnded);
+    audio.addEventListener('error', onError);
+    audio.addEventListener('timeupdate', onTimeUpdate);
+
+    return () => {
+      audio.removeEventListener('play', onPlay);
+      audio.removeEventListener('pause', onPause);
+      audio.removeEventListener('ended', onEnded);
+      audio.removeEventListener('error', onError);
+      audio.removeEventListener('timeupdate', onTimeUpdate);
+      stopRecording(false);
+      stopVoicePlayback();
+      voiceAudioRef.current = null;
+    };
+  }, [stopRecording, stopVoicePlayback]);
+
+  // Escape stops active recording (cancels) or closes overlays
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && recRef.current) {
+        e.preventDefault();
+        stopRecording(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [stopRecording]);
+
+  const handleMicPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    if (recRef.current) return;
+    const md = { x: e.clientX, cancel: false, up: false };
+    micDownRef.current = md;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore
+    }
+    startRecording().then((ok) => {
+      if (ok && md.up && micDownRef.current === md) {
+        micDownRef.current = null;
+        lockRecording();
+      } else if (!ok && micDownRef.current === md) {
+        micDownRef.current = null;
+      }
+    });
+  };
+
+  const handleMicPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const md = micDownRef.current;
+    const r = recRef.current;
+    if (!md || !r || r.starting || recLockedRef.current) return;
+    const shouldCancel = e.clientX - md.x < -SWIPE_CANCEL_PX;
+    if (shouldCancel !== md.cancel) {
+      md.cancel = shouldCancel;
+      setRecCancelZone(shouldCancel);
     }
   };
 
-  const handlePlayVoice = (key: string, url: string) => {
-    if (playingVoiceKey === key && voiceAudioRef.current) {
-      voiceAudioRef.current.pause();
-      setPlayingVoiceKey(null);
+  const handleMicUp = (canceled: boolean) => {
+    const md = micDownRef.current;
+    if (!md) return;
+    const r = recRef.current;
+    if (!r || r.starting) {
+      md.up = true;
+      if (canceled) stopRecording(false);
+      return;
+    }
+    micDownRef.current = null;
+    if (canceled || md.cancel) {
+      stopRecording(false);
+    } else if (Date.now() - r.startTs < LOCK_TAP_MS) {
+      lockRecording();
+    } else {
+      stopRecording(true);
+    }
+  };
+
+  const handleMicClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    // Keyboard activation (Enter/Space) starts locked recording
+    if (e.detail === 0 && !recRef.current) {
+      startRecording().then((ok) => {
+        if (ok) lockRecording();
+      });
+    }
+  };
+
+  const handlePlayVoice = (key: string, url: string, dur: number) => {
+    const audio = voiceAudioRef.current;
+    if (!audio) return;
+
+    if (voiceCurRef.current?.key === key) {
+      if (audio.paused) {
+        audio.play().catch(() => {});
+      } else {
+        audio.pause();
+      }
       return;
     }
 
-    if (voiceAudioRef.current) {
-      voiceAudioRef.current.pause();
-    }
-
-    const audio = new Audio(url);
-    voiceAudioRef.current = audio;
+    stopVoicePlayback();
+    const held = onHoldMusicRef.current();
+    voiceCurRef.current = { key, dur, held };
     setPlayingVoiceKey(key);
-    audio.onended = () => setPlayingVoiceKey(null);
-    audio.onerror = () => {
-      setPlayingVoiceKey(null);
-      onToast('Không phát được tin nhắn thoại');
-    };
+    setVoicePaused(false);
+    setVoiceProgressSec(0);
+    setVoiceProgressRatio(0);
+    audio.src = url;
     audio.play().catch(() => {
-      setPlayingVoiceKey(null);
-      onToast('Không phát được tin nhắn thoại');
+      onToastRef.current('Không phát được tin nhắn thoại này');
+      stopVoicePlayback();
     });
   };
 
@@ -351,6 +653,7 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
 
   const btnSize = m.tier === 'micro' ? 30 : m.tier === 'large' ? 40 : 34;
   const emojiCols = m.tier === 'micro' ? 5 : m.tier === 'large' ? 7 : 6;
+  const isCompact = m.tier === 'micro' || m.tier === 'compact';
 
   return (
     <div
@@ -391,7 +694,7 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
             }}
             aria-label="Đổi tên hiển thị"
             title={`Tên: ${myNick}`}
-            className="w-7 h-7 rounded-lg bg-zinc-900 text-zinc-300 flex items-center justify-center active:scale-95 cursor-pointer"
+            className="w-7 h-7 rounded-lg glass-surface text-zinc-200 flex items-center justify-center active:scale-95 cursor-pointer"
           >
             <UserPen className="w-3.5 h-3.5" />
           </button>
@@ -406,7 +709,7 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
             className={`h-7 px-2 rounded-lg text-[10.5px] font-semibold flex items-center gap-1 cursor-pointer font-mono-num ${
               showUsers
                 ? 'bg-purple-600 text-white'
-                : 'bg-zinc-900 text-purple-300'
+                : 'glass-surface text-purple-300'
             }`}
           >
             <Users className="w-3 h-3" />
@@ -415,7 +718,7 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
         </div>
       </div>
 
-      {/* PM Thread Tabs (only rendered when PM threads exist) */}
+      {/* PM Thread Tabs */}
       {threadList.length > 0 && (
         <div className="flex items-center gap-1 py-1 overflow-x-auto no-scrollbar shrink-0">
           <button
@@ -424,7 +727,7 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
             className={`px-2 py-1 rounded-lg text-[10.5px] font-semibold whitespace-nowrap shrink-0 flex items-center gap-1 cursor-pointer ${
               activeThread === 'room'
                 ? 'bg-purple-600 text-white'
-                : 'bg-zinc-900 text-zinc-400'
+                : 'glass-surface text-zinc-300'
             }`}
           >
             <span>Chung</span>
@@ -440,7 +743,7 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
               className={`flex items-center rounded-lg text-[10.5px] font-semibold whitespace-nowrap shrink-0 ${
                 activeThread === thread.id
                   ? 'bg-purple-600 text-white'
-                  : 'bg-zinc-900 text-zinc-300'
+                  : 'glass-surface text-zinc-300'
               }`}
             >
               <button
@@ -494,8 +797,8 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
               key={entry.key}
               className={`leading-snug break-words px-2 py-1 rounded-xl ${
                 entry.mine
-                  ? 'bg-purple-500/20 text-white'
-                  : 'bg-zinc-900/80 text-zinc-200'
+                  ? 'bg-purple-500/20 border border-purple-400/25 text-white'
+                  : 'bg-zinc-900/75 border border-white/10 text-zinc-200'
               }`}
             >
               <div>
@@ -522,8 +825,13 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
                 <VoiceBubble
                   entryKey={entry.key}
                   voiceUrl={entry.voiceUrl}
-                  durationSec={entry.voiceDur ?? 1}
+                  durationSec={entry.voiceDur ?? 0}
+                  wave={entry.voiceWave}
                   playingKey={playingVoiceKey}
+                  isPaused={voicePaused}
+                  progressSec={voiceProgressSec}
+                  progressRatio={voiceProgressRatio}
+                  compact={isCompact}
                   onPlayVoice={handlePlayVoice}
                 />
               )}
@@ -535,7 +843,7 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
       {/* Emoji Drawer */}
       {showEmoji && !recording && (
         <div
-          className="mb-1 max-h-28 watch-scroll grid gap-1 p-1.5 rounded-xl bg-zinc-950 border border-white/15 shrink-0"
+          className="mb-1 max-h-28 watch-scroll grid gap-1 p-1.5 rounded-xl glass-surface shrink-0"
           style={{ gridTemplateColumns: `repeat(${emojiCols}, minmax(0, 1fr))` }}
         >
           {EMO_LIST.slice(0, 48).map(([code, emoji]) => (
@@ -552,97 +860,137 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
         </div>
       )}
 
-      {/* Composer / Live Voice Recorder Bar */}
-      {recording ? (
-        <div className="flex items-center gap-1.5 pt-1 pb-0.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => stopRecording(true)}
-            aria-label="Hủy ghi âm"
-            title="Hủy"
-            className="rounded-xl bg-zinc-800 text-zinc-200 flex items-center justify-center shrink-0 active:scale-95 cursor-pointer"
-            style={{ width: btnSize, height: btnSize }}
-          >
-            <X className="w-4 h-4" />
-          </button>
+      {/* Composer / Zalo-style Hold-to-Record Bar */}
+      <form
+        onSubmit={handleSubmit}
+        className="flex items-center gap-1 pt-1 pb-0.5 shrink-0"
+      >
+        {recording ? (
+          <>
+            {recLocked && (
+              <button
+                type="button"
+                onClick={() => stopRecording(false)}
+                aria-label="Hủy ghi âm"
+                title="Hủy"
+                className="rounded-xl bg-zinc-800/90 border border-white/15 text-zinc-200 flex items-center justify-center shrink-0 active:scale-95 cursor-pointer"
+                style={{ width: btnSize, height: btnSize }}
+              >
+                <Trash2 className={m.tier === 'micro' ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
+              </button>
+            )}
 
-          <div
-            className="flex-1 min-w-0 px-2.5 rounded-xl bg-red-500/15 border border-red-500/50 flex items-center justify-between text-red-300 font-mono-num"
-            style={{ height: btnSize, fontSize: m.bodyPx }}
-          >
-            <span className="flex items-center gap-1.5 truncate">
-              <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse shrink-0" />
-              <span>Đang ghi</span>
-            </span>
-            <span className="shrink-0">
-              {`0:${String(recSec).padStart(2, '0')} / 0:${MAX_VOICE_SEC}`}
-            </span>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => stopRecording(false)}
-            aria-label="Gửi ghi âm"
-            title="Dừng và gửi"
-            className="rounded-xl bg-[#ff2e88] text-white flex items-center justify-center shrink-0 active:scale-95 cursor-pointer"
-            style={{ width: btnSize, height: btnSize }}
-          >
-            <Send className="w-4 h-4" />
-          </button>
-        </div>
-      ) : (
-        <form
-          onSubmit={handleSubmit}
-          className="flex items-center gap-1 pt-1 pb-0.5 shrink-0"
-        >
-          <button
-            type="button"
-            onClick={() => {
-              setShowUsers(false);
-              setShowEmoji((v) => !v);
-            }}
-            aria-label="Chọn biểu tượng cảm xúc"
-            className={`rounded-xl flex items-center justify-center shrink-0 cursor-pointer ${
-              showEmoji ? 'bg-purple-600 text-white' : 'bg-zinc-900 text-zinc-300'
-            }`}
-            style={{ width: btnSize, height: btnSize }}
-          >
-            <Smile className={m.tier === 'micro' ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
-          </button>
-
-          <input
-            type="text"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            maxLength={300}
-            placeholder={activePm ? `Nhắn ${activePm.name}...` : 'Nhắn tin...'}
-            className="flex-1 min-w-0 px-2 rounded-xl bg-zinc-900 border border-white/10 text-white placeholder:text-zinc-500 focus:outline-none focus:border-purple-400"
-            style={{ height: btnSize, fontSize: m.bodyPx }}
-          />
-
-          {draft.trim() ? (
-            <button
-              type="submit"
-              aria-label="Gửi tin nhắn"
-              className="rounded-xl bg-[#ff2e88] text-white flex items-center justify-center shrink-0 active:scale-95 cursor-pointer"
-              style={{ width: btnSize, height: btnSize }}
+            <div
+              className={`flex-1 min-w-0 px-2 rounded-xl border flex items-center justify-between gap-1 font-mono-num transition-colors ${
+                recCancelZone
+                  ? 'bg-red-600/30 border-red-400 text-red-200'
+                  : 'bg-red-500/15 border-red-500/45 text-red-200'
+              }`}
+              style={{ height: btnSize, fontSize: m.tier === 'micro' ? 10 : 11 }}
             >
-              <Send className={m.tier === 'micro' ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
-            </button>
-          ) : (
+              <span className="flex items-center gap-1.5 shrink-0">
+                <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse shrink-0" />
+                <span>{fmtSec(recElapsedSec)}</span>
+              </span>
+              {!recLocked && (
+                <span className="truncate text-[10px] font-sans opacity-90">
+                  {recCancelZone ? 'Thả để hủy' : '‹ Vuốt trái hủy'}
+                </span>
+              )}
+              {recLocked && (
+                <span className="text-[10px] font-sans text-zinc-300 shrink-0">
+                  /{fmtSec(VOICE_MAX_S)}
+                </span>
+              )}
+            </div>
+
+            {recLocked ? (
+              <button
+                ref={recSendBtnRef}
+                type="button"
+                onClick={() => stopRecording(true)}
+                aria-label="Gửi tin nhắn thoại"
+                title="Gửi ghi âm"
+                className="rounded-xl bg-[#ff2e88] text-white flex items-center justify-center shrink-0 active:scale-95 cursor-pointer shadow-[0_0_12px_rgba(255,46,136,0.45)]"
+                style={{ width: btnSize, height: btnSize }}
+              >
+                <Send className={m.tier === 'micro' ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onPointerMove={handleMicPointerMove}
+                onPointerUp={() => handleMicUp(false)}
+                onPointerCancel={() => handleMicUp(true)}
+                onContextMenu={(e) => e.preventDefault()}
+                aria-label="Đang ghi âm"
+                className={`rounded-xl flex items-center justify-center shrink-0 touch-none select-none cursor-pointer transition-transform ${
+                  recCancelZone
+                    ? 'bg-red-600 text-white scale-95'
+                    : 'bg-[#ff2e88] text-white scale-105 shadow-[0_0_14px_rgba(255,46,136,0.65)]'
+                }`}
+                style={{ width: btnSize, height: btnSize }}
+              >
+                <Mic className={m.tier === 'micro' ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
+              </button>
+            )}
+          </>
+        ) : (
+          <>
             <button
               type="button"
-              onClick={startRecording}
-              aria-label="Gửi tin nhắn thoại"
-              title="Chạm để ghi âm (tối đa 15 giây)"
-              className="rounded-xl bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 flex items-center justify-center shrink-0 active:scale-95 cursor-pointer"
+              onClick={() => {
+                setShowUsers(false);
+                setShowEmoji((v) => !v);
+              }}
+              aria-label="Chọn biểu tượng cảm xúc"
+              className={`rounded-xl flex items-center justify-center shrink-0 cursor-pointer ${
+                showEmoji ? 'bg-purple-600 text-white' : 'glass-surface text-zinc-200'
+              }`}
               style={{ width: btnSize, height: btnSize }}
             >
-              <Mic className={m.tier === 'micro' ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
+              <Smile className={m.tier === 'micro' ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
             </button>
-          )}
-        </form>
-      )}
+
+            <input
+              type="text"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              maxLength={300}
+              placeholder={activePm ? `Nhắn ${activePm.name}...` : 'Nhắn tin...'}
+              className="flex-1 min-w-0 px-2 rounded-xl bg-zinc-900/90 border border-white/15 text-white placeholder:text-zinc-500 focus:outline-none focus:border-purple-400"
+              style={{ height: btnSize, fontSize: m.bodyPx }}
+            />
+
+            {draft.trim() ? (
+              <button
+                type="submit"
+                aria-label="Gửi tin nhắn"
+                className="rounded-xl bg-[#ff2e88] text-white flex items-center justify-center shrink-0 active:scale-95 cursor-pointer"
+                style={{ width: btnSize, height: btnSize }}
+              >
+                <Send className={m.tier === 'micro' ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onPointerDown={handleMicPointerDown}
+                onPointerMove={handleMicPointerMove}
+                onPointerUp={() => handleMicUp(false)}
+                onPointerCancel={() => handleMicUp(true)}
+                onContextMenu={(e) => e.preventDefault()}
+                onClick={handleMicClick}
+                aria-label="Gửi tin nhắn thoại"
+                title="Giữ để ghi, thả để gửi, vuốt trái để hủy; chạm nhanh để khóa rảnh tay"
+                className="rounded-xl bg-cyan-500/20 border border-cyan-400/45 text-cyan-300 flex items-center justify-center shrink-0 active:scale-95 touch-none select-none cursor-pointer"
+                style={{ width: btnSize, height: btnSize }}
+              >
+                <Mic className={m.tier === 'micro' ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
+              </button>
+            )}
+          </>
+        )}
+      </form>
 
       {/* Online Users Overlay Sheet */}
       {showUsers && (
@@ -666,7 +1014,7 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
               return (
                 <div
                   key={user.id}
-                  className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-zinc-900"
+                  className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl glass-surface"
                 >
                   <div className="flex items-center gap-1.5 min-w-0">
                     <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />

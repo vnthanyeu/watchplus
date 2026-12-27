@@ -52,6 +52,31 @@ export default function App() {
   const player = useMusicPlayer({ onToast: showToast });
   const chat = useChat({ active: activeTab === 'chat', onToast: showToast });
 
+  const playerStateRef = useRef({
+    isPlaying: player.isPlaying,
+    pauseSong: player.pauseSong,
+    playSong: player.playSong,
+  });
+  playerStateRef.current = {
+    isPlaying: player.isPlaying,
+    pauseSong: player.pauseSong,
+    playSong: player.playSong,
+  };
+
+  const holdMusic = useCallback(() => {
+    if (playerStateRef.current.isPlaying) {
+      playerStateRef.current.pauseSong();
+      return true;
+    }
+    return false;
+  }, []);
+
+  const releaseMusic = useCallback((held: boolean) => {
+    if (held && !playerStateRef.current.isPlaying) {
+      playerStateRef.current.playSong();
+    }
+  }, []);
+
   const toggleWakeLock = useCallback(async () => {
     const nav = navigator as Navigator & {
       wakeLock?: { request: (type: 'screen') => Promise<WakeLockSentinelLike> };
@@ -187,6 +212,8 @@ export default function App() {
           onClosePM={chat.closePM}
           onSelectThread={chat.selectThread}
           onKickUser={chat.kickUser}
+          onHoldMusic={holdMusic}
+          onReleaseMusic={releaseMusic}
           onToast={showToast}
         />
       )}

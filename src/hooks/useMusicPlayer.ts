@@ -695,6 +695,30 @@ export function useMusicPlayer({ onToast }: UseMusicPlayerOptions) {
     }
   }, [currentSong, nextSong, offlineMode, pauseSong, playSong, prevSong]);
 
+  // Hardware media keys & watch/TV remote shortcuts
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('input,textarea') || e.ctrlKey || e.metaKey || e.altKey) {
+        return;
+      }
+      const k = e.key;
+      const c = e.keyCode;
+      if (k === 'MediaPlayPause' || c === 179 || c === 10252) togglePlay();
+      else if (k === 'MediaPlay' || c === 415) {
+        if (!isPlaying) playSong();
+      } else if (k === 'MediaPause' || c === 19) {
+        if (isPlaying) pauseSong();
+      } else if (k === 'MediaTrackNext' || c === 176 || c === 417) nextSong();
+      else if (k === 'MediaTrackPrevious' || c === 177 || c === 412) prevSong();
+      else if (k === ' ' && !target?.closest('button,a,[tabindex]')) togglePlay();
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isPlaying, nextSong, pauseSong, playSong, prevSong, togglePlay]);
+
   const modeLabel = (() => {
     const labels: string[] = [];
     if (isShuffle) labels.push('Ngẫu nhiên');

@@ -204,7 +204,7 @@ const WatchShellInner: React.FC<{
       {/* Auto-scaled Bottom Watch Dock */}
       <nav
         aria-label="Điều hướng đồng hồ"
-        className="grid grid-cols-4 items-center shrink-0 border-t border-white/10 bg-zinc-950/95"
+        className="grid grid-cols-4 items-center shrink-0 glass-dock"
         style={{
           paddingLeft: m.round ? Math.max(36, Math.round(m.width * 0.11)) : m.tier === 'micro' ? 4 : 8,
           paddingRight: m.round ? Math.max(36, Math.round(m.width * 0.11)) : m.tier === 'micro' ? 4 : 8,
