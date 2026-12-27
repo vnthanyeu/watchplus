@@ -50,7 +50,14 @@ jobs:
       - name: Setup Capacitor 5 (Android 6 to 15+)
         run: |
           npm install @capacitor/core@5 @capacitor/cli@5 @capacitor/android@5 --legacy-peer-deps
-          npx cap init "1chai65 Watch" "com.vnthanyeu.watchplus" --web-dir=dist
+          cat << 'EOF' > capacitor.config.json
+          {
+            "appId": "com.vnthanyeu.watchplus",
+            "appName": "1chai65 Watch",
+            "webDir": "dist",
+            "bundledWebRuntime": false
+          }
+          EOF
           npx cap add android
           npx cap sync android
 
