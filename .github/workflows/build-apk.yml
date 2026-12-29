@@ -67,13 +67,34 @@ jobs:
           sed -i 's/targetSdkVersion = [0-9]*/targetSdkVersion = 34/g' android/variables.gradle
           sed -i 's/<application/<application android:hardwareAccelerated="true" android:usesCleartextTraffic="true"/g' android/app/src/main/AndroidManifest.xml
 
-          for dir in android/app/src/main/res/mipmap-*; do
+          # Update ONLY density mipmap folders (NEVER touch mipmap-anydpi-v26 XML files!)
+          update_icon() {
+            density="$1"
+            launcher_px="$2"
+            fg_px="$3"
+            dir="android/app/src/main/res/mipmap-${density}"
             if [ -d "$dir" ]; then
-              cp public/pwa-512x512.png "$dir/ic_launcher.png" 2>/dev/null || true
-              cp public/pwa-512x512.png "$dir/ic_launcher_round.png" 2>/dev/null || true
-              cp public/pwa-maskable-512x512.png "$dir/ic_launcher_foreground.png" 2>/dev/null || true
+              if command -v convert >/dev/null 2>&1; then
+                convert public/pwa-512x512.png -resize "${launcher_px}x${launcher_px}" -gravity center -background "#000000" -extent "${launcher_px}x${launcher_px}" -flatten -alpha off -strip "PNG24:${dir}/ic_launcher.png"
+                convert public/pwa-512x512.png -resize "${launcher_px}x${launcher_px}" -gravity center -background "#000000" -extent "${launcher_px}x${launcher_px}" -flatten -alpha off -strip "PNG24:${dir}/ic_launcher_round.png"
+                convert public/pwa-maskable-512x512.png -resize "${fg_px}x${fg_px}" -background "#000000" -flatten -alpha off -strip "PNG24:${dir}/ic_launcher_foreground.png"
+              else
+                cp public/pwa-192x192.png "${dir}/ic_launcher.png"
+                cp public/pwa-192x192.png "${dir}/ic_launcher_round.png"
+                cp public/pwa-maskable-512x512.png "${dir}/ic_launcher_foreground.png"
+              fi
             fi
-          done
+          }
+          update_icon mdpi 48 108
+          update_icon hdpi 72 162
+          update_icon xhdpi 96 216
+          update_icon xxhdpi 144 324
+          update_icon xxxhdpi 192 432
+
+          # Ensure adaptive icon background matches pure black OLED instead of default white
+          if [ -f android/app/src/main/res/values/ic_launcher_background.xml ]; then
+            sed -i 's/#[0-9A-Fa-f]\{6,8\}/#000000/g' android/app/src/main/res/values/ic_launcher_background.xml
+          fi
 
           node -e '
           const fs = require("fs");
