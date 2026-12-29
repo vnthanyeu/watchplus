@@ -67,6 +67,14 @@ jobs:
           sed -i 's/targetSdkVersion = [0-9]*/targetSdkVersion = 34/g' android/variables.gradle
           sed -i 's/<application/<application android:hardwareAccelerated="true" android:usesCleartextTraffic="true"/g' android/app/src/main/AndroidManifest.xml
 
+          for dir in android/app/src/main/res/mipmap-*; do
+            if [ -d "$dir" ]; then
+              cp public/pwa-512x512.png "$dir/ic_launcher.png" 2>/dev/null || true
+              cp public/pwa-512x512.png "$dir/ic_launcher_round.png" 2>/dev/null || true
+              cp public/pwa-maskable-512x512.png "$dir/ic_launcher_foreground.png" 2>/dev/null || true
+            fi
+          done
+
           node -e '
           const fs = require("fs");
           const manifestPath = "android/app/src/main/AndroidManifest.xml";
