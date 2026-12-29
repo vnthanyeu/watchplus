@@ -10,6 +10,7 @@ import {
   WatchMetricsProvider,
   useWatchMetrics,
 } from '../context/WatchMetricsContext';
+import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { WatchTab } from '../types/music';
 
 interface WatchShellProps {
@@ -33,6 +34,7 @@ const WatchShellInner: React.FC<{
   children: React.ReactNode;
 }> = ({ activeTab, onChangeTab, offlineMode, chatUnread, toast, children }) => {
   const m = useWatchMetrics();
+  const isOnline = useOnlineStatus();
   const [clockText, setClockText] = useState('');
   const [battery, setBattery] = useState<{ level: number; charging: boolean } | null>(
     null,
@@ -187,6 +189,20 @@ const WatchShellInner: React.FC<{
 
       {/* Active Watch Screen Content */}
       <main className="flex-1 min-h-0 overflow-hidden">{children}</main>
+
+      {/* Offline Mode Indicator (only visible when disconnected) */}
+      {!isOnline && !toast && (
+        <div
+          className="pointer-events-none absolute left-1/2 -translate-x-1/2 z-40 px-2.5 py-1 rounded-full bg-amber-500/90 text-black font-semibold flex items-center gap-1.5 shadow-md whitespace-nowrap"
+          style={{
+            bottom: m.dockHeight + dockPadBottom + 6,
+            fontSize: m.tier === 'micro' ? 9.5 : 10.5,
+          }}
+        >
+          <span className="w-1.5 h-1.5 rounded-full bg-black animate-pulse" />
+          <span>Offline · Đang dùng bản lưu</span>
+        </div>
+      )}
 
       {/* Toast Notification inside watch viewport */}
       {toast && (

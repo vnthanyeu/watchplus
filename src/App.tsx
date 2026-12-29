@@ -7,7 +7,7 @@ import { WatchPlaylistView } from './components/WatchPlaylistView';
 import { WatchShell } from './components/WatchShell';
 import { useChat } from './hooks/useChat';
 import { useMusicPlayer } from './hooks/useMusicPlayer';
-import { WatchShape, WatchTab } from './types/music';
+import { WatchTab } from './types/music';
 import { SOUNDCLOUD_EMBED_URL, WATCH_PRESETS } from './utils/musicUtils';
 
 interface WakeLockSentinelLike {
@@ -17,8 +17,6 @@ interface WakeLockSentinelLike {
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<WatchTab>('player');
-  const [presetId, setPresetId] = useState<WatchShape>('rect-25');
-  const [isFullscreenPreview, setIsFullscreenPreview] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -131,10 +129,9 @@ export default function App() {
   // Detect real small watch / mini wrist phone viewport (1.8" to 3.5") vs desktop showcase
   const isNativeWatchViewport =
     viewport.w <= 600 || (viewport.w <= 680 && viewport.h <= 640);
-  const preset = WATCH_PRESETS.find((p) => p.id === presetId) ?? WATCH_PRESETS[1];
+  const preset = WATCH_PRESETS[1];
 
-  const effectiveRound =
-    !isNativeWatchViewport && !isFullscreenPreview && preset.round;
+  const effectiveRound = !isNativeWatchViewport && preset.round;
 
   const watchScreen = (
     <WatchShell
@@ -275,11 +272,6 @@ export default function App() {
       ) : (
         <DesktopStudioFrame
           preset={preset}
-          waveTheme={player.waveTheme}
-          isFullscreenPreview={isFullscreenPreview}
-          onSelectPreset={setPresetId}
-          onChangeWaveTheme={player.setWaveTheme}
-          onToggleFullscreen={() => setIsFullscreenPreview((v) => !v)}
           onCrownPress={() => setActiveTab('player')}
         >
           {watchScreen}

@@ -11,6 +11,7 @@ import {
 import { useWatchMetrics } from '../context/WatchMetricsContext';
 import { RepeatMode, WaveTheme } from '../types/music';
 import { SOCIAL_LINKS, WAVE_THEMES } from '../utils/musicUtils';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface WatchMenuViewProps {
   waveTheme: WaveTheme;
@@ -209,6 +210,15 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
           </button>
         </section>
       )}
+
+      {/* Install PWA to Watch */}
+      <section>
+        <PWAInstallButton
+          compact={m.tier === 'micro'}
+          height={btnH}
+          fontSize={m.tier === 'micro' ? 11 : 12}
+        />
+      </section>
 
       {/* Social Links */}
       <section className="pt-1 border-t border-white/10">
