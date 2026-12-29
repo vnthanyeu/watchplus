@@ -1,26 +1,9 @@
 import React, { useState } from 'react';
+import { Bluetooth, Smartphone, X } from 'lucide-react';
 import {
-  Bluetooth,
-  BluetoothSearching,
-  CheckCircle2,
-  Settings,
-  Smartphone,
-  X,
-} from 'lucide-react';
-import {
-  hasNativeAndroidBridge,
   openNativeBluetoothSettings,
   requestAndroidPermissions,
 } from '../utils/androidPermissions';
-
-interface BluetoothNavigator extends Navigator {
-  bluetooth?: {
-    requestDevice: (options: {
-      acceptAllDevices?: boolean;
-      optionalServices?: string[];
-    }) => Promise<{ name?: string; id: string }>;
-  };
-}
 
 interface PWAInstallButtonProps {
   compact?: boolean;
@@ -35,71 +18,20 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
 }) => {
   const [open, setOpen] = useState(false);
   const [platform, setPlatform] = useState<'android' | 'iphone'>('android');
-  const [scanning, setScanning] = useState(false);
-  const [statusMsg, setStatusMsg] = useState<{
-    type: 'ok' | 'info';
-    text: string;
-  } | null>(null);
 
-  const nativeBridge = hasNativeAndroidBridge();
-
-  const handleOpen = () => {
+  const handleBluetoothClick = () => {
     requestAndroidPermissions();
-    setOpen(true);
-  };
-
-  const handleScanBluetooth = async () => {
-    setStatusMsg(null);
-    requestAndroidPermissions();
-    const nav = navigator as BluetoothNavigator;
-
-    if (!nav.bluetooth?.requestDevice) {
-      setStatusMsg({
-        type: 'info',
-        text: 'Trình duyệt này chưa hỗ trợ quét Bluetooth trực tiếp. Hãy mở Cài đặt → Bluetooth trên đồng hồ và điện thoại để ghép đôi.',
-      });
-      return;
+    const openedNative = openNativeBluetoothSettings();
+    if (!openedNative) {
+      setOpen(true);
     }
-
-    setScanning(true);
-    try {
-      const device = await nav.bluetooth.requestDevice({
-        acceptAllDevices: true,
-      });
-      setStatusMsg({
-        type: 'ok',
-        text: `Đã chọn thiết bị: ${device.name || 'Thiết bị Bluetooth'}`,
-      });
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : '';
-      const isCancel =
-        err instanceof DOMException && err.name === 'NotFoundError';
-      if (isCancel || /cancel|abort/i.test(msg)) {
-        setStatusMsg({
-          type: 'info',
-          text: 'Đã hủy tìm thiết bị Bluetooth.',
-        });
-      } else {
-        setStatusMsg({
-          type: 'info',
-          text: 'Không thể mở quét Bluetooth. Hãy bật Bluetooth trong Cài đặt của máy.',
-        });
-      }
-    } finally {
-      setScanning(false);
-    }
-  };
-
-  const closeModal = () => {
-    setOpen(false);
-    setStatusMsg(null);
   };
 
   return (
     <>
       <button
         type="button"
-        onClick={handleOpen}
+        onClick={handleBluetoothClick}
         className="w-full rounded-2xl px-3 py-2 bg-sky-500/15 border border-sky-400/50 text-sky-200 font-semibold flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition hover:bg-sky-500/25 text-center leading-tight"
         style={{ minHeight: height, fontSize }}
       >
@@ -113,7 +45,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
         <div
           className="fixed inset-0 z-[100] bg-black/85 backdrop-blur-sm flex items-center justify-center p-2.5"
           data-no-swipe="true"
-          onClick={closeModal}
+          onClick={() => setOpen(false)}
         >
           <div
             className="w-full max-w-[310px] max-h-[88dvh] watch-scroll rounded-2xl glass-surface p-3.5 text-left space-y-2.5"
@@ -127,7 +59,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
               </div>
               <button
                 type="button"
-                onClick={closeModal}
+                onClick={() => setOpen(false)}
                 aria-label="Đóng"
                 className="w-7 h-7 rounded-lg bg-zinc-800 text-zinc-300 flex items-center justify-center shrink-0 cursor-pointer hover:text-white"
               >
@@ -172,9 +104,9 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                   bật.
                 </li>
                 <li>
-                  Trên đồng hồ, bật <strong className="text-white">Bluetooth</strong>{' '}
-                  hoặc bấm nút <strong className="text-white">Tìm thiết bị</strong>{' '}
-                  bên dưới.
+                  Trên đồng hồ, mở{' '}
+                  <strong className="text-white">Cài đặt → Bluetooth</strong> và
+                  bật chế độ hiển thị.
                 </li>
                 <li>
                   Chọn tên đồng hồ trong danh sách ghép đôi và bấm{' '}
@@ -201,56 +133,9 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
               </ol>
             )}
 
-            {/* Status message from Web Bluetooth */}
-            {statusMsg && (
-              <div
-                className={`rounded-xl p-2 text-[10.5px] leading-snug flex items-start gap-1.5 border ${
-                  statusMsg.type === 'ok'
-                    ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200'
-                    : 'bg-amber-500/12 border-amber-400/35 text-amber-200'
-                }`}
-              >
-                {statusMsg.type === 'ok' ? (
-                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                ) : (
-                  <Bluetooth className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                )}
-                <span>{statusMsg.text}</span>
-              </div>
-            )}
-
-            {/* Web Bluetooth Scan Button */}
             <button
               type="button"
-              onClick={handleScanBluetooth}
-              disabled={scanning}
-              className="w-full h-9 rounded-xl bg-sky-500 text-black text-[12px] font-bold flex items-center justify-center gap-1.5 cursor-pointer hover:brightness-110 active:scale-[0.98] transition disabled:opacity-60"
-            >
-              <BluetoothSearching
-                className={`w-4 h-4 shrink-0 ${scanning ? 'animate-pulse' : ''}`}
-              />
-              <span>
-                {scanning ? 'Đang tìm thiết bị...' : 'Tìm thiết bị Bluetooth'}
-              </span>
-            </button>
-
-            {/* Native Android Bluetooth Settings shortcut inside APK */}
-            {nativeBridge && (
-              <button
-                type="button"
-                onClick={() => {
-                  openNativeBluetoothSettings();
-                }}
-                className="w-full h-9 rounded-xl bg-white/10 border border-white/15 text-white text-[11.5px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer hover:bg-white/15 active:scale-[0.98] transition"
-              >
-                <Settings className="w-3.5 h-3.5 shrink-0 text-sky-400" />
-                <span>Mở Cài đặt Bluetooth</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={closeModal}
+              onClick={() => setOpen(false)}
               className="w-full h-8 rounded-xl bg-zinc-800/90 text-zinc-200 text-[11.5px] font-semibold cursor-pointer hover:bg-zinc-700"
             >
               Đóng
