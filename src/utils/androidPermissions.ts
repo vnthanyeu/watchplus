@@ -1,0 +1,71 @@
+interface WatchAndroidBridge {
+  isNativeAndroid?: () => boolean;
+  requestPermissions?: () => void;
+  openBluetoothSettings?: () => void;
+}
+
+declare global {
+  interface Window {
+    WatchAndroid?: WatchAndroidBridge;
+  }
+}
+
+export function isAndroidDevice(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return (
+    Boolean(window.WatchAndroid?.isNativeAndroid?.()) ||
+    /android/i.test(navigator.userAgent)
+  );
+}
+
+export function hasNativeAndroidBridge(): boolean {
+  if (typeof window === 'undefined') return false;
+  return Boolean(window.WatchAndroid?.requestPermissions);
+}
+
+/**
+ * Automatically requests Bluetooth & Audio/Storage permissions on Android APK
+ * via the native WatchAndroid bridge (injected by MainActivity.java in CI),
+ * or safely checks browser permissions on Android web browsers without throwing.
+ */
+export function requestAndroidPermissions(): 'native' | 'web' | 'none' {
+  if (typeof window === 'undefined') return 'none';
+
+  if (window.WatchAndroid?.requestPermissions) {
+    try {
+      window.WatchAndroid.requestPermissions();
+      return 'native';
+    } catch {
+      return 'none';
+    }
+  }
+
+  if (isAndroidDevice() && navigator.permissions?.query) {
+    try {
+      navigator.permissions
+        .query({ name: 'geolocation' as PermissionName })
+        .catch(() => {});
+      navigator.permissions
+        .query({ name: 'bluetooth' as PermissionName })
+        .catch(() => {});
+      return 'web';
+    } catch {
+      return 'none';
+    }
+  }
+
+  return 'none';
+}
+
+export function openNativeBluetoothSettings(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (window.WatchAndroid?.openBluetoothSettings) {
+    try {
+      window.WatchAndroid.openBluetoothSettings();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}

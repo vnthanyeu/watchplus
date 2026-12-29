@@ -8,6 +8,7 @@ import { WatchShell } from './components/WatchShell';
 import { useChat } from './hooks/useChat';
 import { useMusicPlayer } from './hooks/useMusicPlayer';
 import { WatchTab } from './types/music';
+import { requestAndroidPermissions } from './utils/androidPermissions';
 import { SOUNDCLOUD_EMBED_URL, WATCH_PRESETS } from './utils/musicUtils';
 
 interface WakeLockSentinelLike {
@@ -45,6 +46,11 @@ export default function App() {
     };
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  // Request Bluetooth & Audio/Storage permissions automatically on Android APK launch
+  useEffect(() => {
+    requestAndroidPermissions();
   }, []);
 
   const player = useMusicPlayer({ onToast: showToast });

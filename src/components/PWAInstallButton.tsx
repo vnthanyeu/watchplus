@@ -3,9 +3,15 @@ import {
   Bluetooth,
   BluetoothSearching,
   CheckCircle2,
+  Settings,
   Smartphone,
   X,
 } from 'lucide-react';
+import {
+  hasNativeAndroidBridge,
+  openNativeBluetoothSettings,
+  requestAndroidPermissions,
+} from '../utils/androidPermissions';
 
 interface BluetoothNavigator extends Navigator {
   bluetooth?: {
@@ -35,8 +41,16 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
     text: string;
   } | null>(null);
 
+  const nativeBridge = hasNativeAndroidBridge();
+
+  const handleOpen = () => {
+    requestAndroidPermissions();
+    setOpen(true);
+  };
+
   const handleScanBluetooth = async () => {
     setStatusMsg(null);
+    requestAndroidPermissions();
     const nav = navigator as BluetoothNavigator;
 
     if (!nav.bluetooth?.requestDevice) {
@@ -85,7 +99,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={handleOpen}
         className="w-full rounded-2xl px-3 py-2 bg-sky-500/15 border border-sky-400/50 text-sky-200 font-semibold flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition hover:bg-sky-500/25 text-center leading-tight"
         style={{ minHeight: height, fontSize }}
       >
@@ -219,6 +233,20 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                 {scanning ? 'Đang tìm thiết bị...' : 'Tìm thiết bị Bluetooth'}
               </span>
             </button>
+
+            {/* Native Android Bluetooth Settings shortcut inside APK */}
+            {nativeBridge && (
+              <button
+                type="button"
+                onClick={() => {
+                  openNativeBluetoothSettings();
+                }}
+                className="w-full h-9 rounded-xl bg-white/10 border border-white/15 text-white text-[11.5px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer hover:bg-white/15 active:scale-[0.98] transition"
+              >
+                <Settings className="w-3.5 h-3.5 shrink-0 text-sky-400" />
+                <span>Mở Cài đặt Bluetooth</span>
+              </button>
+            )}
 
             <button
               type="button"
