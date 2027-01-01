@@ -17031,6 +17031,53 @@ function parseEmoticons(input) {
 	});
 	return parts;
 }
+// src/utils/androidPermissions.ts
+function isAndroidDevice() {
+	if (typeof navigator === "undefined") return false;
+	return Boolean(window.WatchAndroid?.isNativeAndroid?.()) || /android/i.test(navigator.userAgent);
+}
+/**
+* Automatically requests Bluetooth & Audio/Storage permissions on Android APK
+* via the native WatchAndroid bridge (injected by MainActivity.java in CI),
+* or safely checks browser permissions on Android web browsers without throwing.
+*/
+function requestAndroidPermissions() {
+	if (typeof window === "undefined") return "none";
+	if (window.WatchAndroid?.requestPermissions) try {
+		window.WatchAndroid.requestPermissions();
+		return "native";
+	} catch {
+		return "none";
+	}
+	if (isAndroidDevice() && navigator.permissions?.query) try {
+		navigator.permissions.query({ name: "geolocation" }).catch(() => {});
+		navigator.permissions.query({ name: "bluetooth" }).catch(() => {});
+		return "web";
+	} catch {
+		return "none";
+	}
+	return "none";
+}
+function openNativeBluetoothSettings() {
+	if (typeof window === "undefined") return false;
+	if (window.WatchAndroid?.openBluetoothSettings) try {
+		window.WatchAndroid.openBluetoothSettings();
+		return true;
+	} catch {
+		return false;
+	}
+	return false;
+}
+function requestNativeAudioPermission() {
+	if (typeof window === "undefined") return false;
+	if (window.WatchAndroid?.requestAudioPermission) try {
+		window.WatchAndroid.requestAudioPermission();
+		return true;
+	} catch {
+		return false;
+	}
+	return false;
+}
 // src/utils/musicUtils.ts
 var SOUNDCLOUD_EMBED_URL = "https://w.soundcloud.com/player/?url=https%3A%2F%2Fsoundcloud.com%2F1chai65%2Fsets%2Ftet-nhac%3Fsi%3Da85e5ae706b94eb8a31b3eda83d87038%26utm_source%3Dclipboard%26utm_medium%3Dtext%26utm_campaign%3Dsocial_sharing&auto_play=false&hide_related=true&show_comments=false&show_user=false&show_reposts=false&visual=false";
 var SOCIAL_LINKS = {
@@ -17489,8 +17536,10 @@ var WatchChatView = ({ myId, myNick, isAdmin, status, roomEntries, pmThreads, ac
 				recRef.current = null;
 				resetRecUI();
 			}
-			const denied = err instanceof Error && err.name === "NotAllowedError";
-			onToastRef.current(denied ? "Bạn chưa cho phép dùng micro" : "Không mở được micro");
+			if (err instanceof Error && err.name === "NotAllowedError") {
+				const promptedNative = requestNativeAudioPermission();
+				onToastRef.current(promptedNative ? "Hãy bấm Cho phép Micro rồi giữ mic ghi lại" : "Bạn chưa cho phép dùng micro");
+			} else onToastRef.current("Không mở được micro");
 			return false;
 		}
 		if (recRef.current !== r) {
@@ -19360,43 +19409,6 @@ var QRCodeSVG = import_react.forwardRef(function QRCodeSVG2(props, forwardedRef)
 	}), image);
 });
 QRCodeSVG.displayName = "QRCodeSVG";
-// src/utils/androidPermissions.ts
-function isAndroidDevice() {
-	if (typeof navigator === "undefined") return false;
-	return Boolean(window.WatchAndroid?.isNativeAndroid?.()) || /android/i.test(navigator.userAgent);
-}
-/**
-* Automatically requests Bluetooth & Audio/Storage permissions on Android APK
-* via the native WatchAndroid bridge (injected by MainActivity.java in CI),
-* or safely checks browser permissions on Android web browsers without throwing.
-*/
-function requestAndroidPermissions() {
-	if (typeof window === "undefined") return "none";
-	if (window.WatchAndroid?.requestPermissions) try {
-		window.WatchAndroid.requestPermissions();
-		return "native";
-	} catch {
-		return "none";
-	}
-	if (isAndroidDevice() && navigator.permissions?.query) try {
-		navigator.permissions.query({ name: "geolocation" }).catch(() => {});
-		navigator.permissions.query({ name: "bluetooth" }).catch(() => {});
-		return "web";
-	} catch {
-		return "none";
-	}
-	return "none";
-}
-function openNativeBluetoothSettings() {
-	if (typeof window === "undefined") return false;
-	if (window.WatchAndroid?.openBluetoothSettings) try {
-		window.WatchAndroid.openBluetoothSettings();
-		return true;
-	} catch {
-		return false;
-	}
-	return false;
-}
 // src/components/PWAInstallButton.tsx
 var PWAInstallButton = ({ compact = false, height = 44, fontSize = 12 }) => {
 	const [open, setOpen] = import_react$1.useState(false);
@@ -25332,15 +25344,7 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     margin-inline: auto;
   }
 
-  .-mt-0 {
-    margin-top: 0;
-  }
-
-  .-mt-0\.5 {
-    margin-top: calc(var(--spacing) * -.5);
-  }
-
-  .mt-0 {
+  .-mt-0, .mt-0 {
     margin-top: 0;
   }
 

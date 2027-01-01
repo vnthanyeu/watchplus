@@ -59,6 +59,9 @@ jobs:
             "webDir": "dist",
             "bundledWebRuntime": false,
             "backgroundColor": "#000000",
+            "server": {
+              "androidScheme": "https"
+            },
             "plugins": {
               "SplashScreen": {
                 "backgroundColor": "#000000",
@@ -153,7 +156,9 @@ jobs:
             "    <uses-permission android:name=\"android.permission.BLUETOOTH_CONNECT\" />",
             "    <uses-permission android:name=\"android.permission.BLUETOOTH_SCAN\" />",
             "    <uses-permission android:name=\"android.permission.READ_EXTERNAL_STORAGE\" android:maxSdkVersion=\"32\" />",
-            "    <uses-permission android:name=\"android.permission.READ_MEDIA_AUDIO\" />"
+            "    <uses-permission android:name=\"android.permission.READ_MEDIA_AUDIO\" />",
+            "    <uses-permission android:name=\"android.permission.RECORD_AUDIO\" />",
+            "    <uses-permission android:name=\"android.permission.MODIFY_AUDIO_SETTINGS\" />"
           ];
           const toInsert = perms.filter((line) => {
             const match = line.match(/android:name="([^"]+)"/);
@@ -255,6 +260,7 @@ jobs:
                       addIfMissing(needed, Manifest.permission.BLUETOOTH_SCAN);
                   }
                   addIfMissing(needed, Manifest.permission.ACCESS_FINE_LOCATION);
+                  addIfMissing(needed, Manifest.permission.RECORD_AUDIO);
 
                   if (Build.VERSION.SDK_INT >= 33) {
                       addIfMissing(needed, Manifest.permission.READ_MEDIA_AUDIO);
@@ -286,6 +292,21 @@ jobs:
                   @JavascriptInterface
                   public void requestPermissions() {
                       runOnUiThread(() -> requestWatchPermissions());
+                  }
+
+                  @JavascriptInterface
+                  public void requestAudioPermission() {
+                      runOnUiThread(() -> {
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
+                              ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.RECORD_AUDIO)
+                                  != PackageManager.PERMISSION_GRANTED) {
+                              ActivityCompat.requestPermissions(
+                                  MainActivity.this,
+                                  new String[] { Manifest.permission.RECORD_AUDIO },
+                                  REQ_WATCH_PERMS + 1
+                              );
+                          }
+                      });
                   }
 
                   @JavascriptInterface

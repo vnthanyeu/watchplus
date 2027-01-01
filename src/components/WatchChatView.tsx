@@ -22,6 +22,7 @@ import {
   PmThread,
 } from '../types/music';
 import { EMO_LIST, nickColor, parseEmoticons } from '../utils/chatUtils';
+import { requestNativeAudioPermission } from '../utils/androidPermissions';
 import { ACCENT_THEMES } from '../utils/musicUtils';
 
 export const SONG_CARD_PREFIX = '[[SONG_CARD]]';
@@ -432,9 +433,16 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
         resetRecUI();
       }
       const denied = err instanceof Error && err.name === 'NotAllowedError';
-      onToastRef.current(
-        denied ? 'Bạn chưa cho phép dùng micro' : 'Không mở được micro',
-      );
+      if (denied) {
+        const promptedNative = requestNativeAudioPermission();
+        onToastRef.current(
+          promptedNative
+            ? 'Hãy bấm Cho phép Micro rồi giữ mic ghi lại'
+            : 'Bạn chưa cho phép dùng micro',
+        );
+      } else {
+        onToastRef.current('Không mở được micro');
+      }
       return false;
     }
 

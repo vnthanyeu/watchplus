@@ -1,6 +1,7 @@
 interface WatchAndroidBridge {
   isNativeAndroid?: () => boolean;
   requestPermissions?: () => void;
+  requestAudioPermission?: () => void;
   openBluetoothSettings?: () => void;
 }
 
@@ -62,6 +63,19 @@ export function openNativeBluetoothSettings(): boolean {
   if (window.WatchAndroid?.openBluetoothSettings) {
     try {
       window.WatchAndroid.openBluetoothSettings();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+export function requestNativeAudioPermission(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (window.WatchAndroid?.requestAudioPermission) {
+    try {
+      window.WatchAndroid.requestAudioPermission();
       return true;
     } catch {
       return false;
