@@ -15673,6 +15673,26 @@ var Download = createLucideIcon("download", [
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var ExternalLink = createLucideIcon("external-link", [
+	["path", {
+		d: "M15 3h6v6",
+		key: "1q9fwt"
+	}],
+	["path", {
+		d: "M10 14 21 3",
+		key: "gplh6r"
+	}],
+	["path", {
+		d: "M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6",
+		key: "a6xqqp"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var Headphones = createLucideIcon("headphones", [["path", {
 	d: "M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3",
 	key: "1xhozi"
@@ -19510,6 +19530,8 @@ var PWAInstallButton = ({ compact = false, height = 44, fontSize = 12 }) => {
 };
 // src/components/WatchMenuView.tsx
 var APK_DOWNLOAD_URL = "https://github.com/vnthanyeu/watchplus/releases/latest/download/1chai65-watch-universal.apk";
+var BUGJAEGER_STORE_URL = "https://play.google.com/store/apps/details?id=eu.sisik.hackendebug";
+var WEAR_INSTALLER_STORE_URL = "https://play.google.com/store/apps/details?id=org.freepoc.wearinstaller2";
 var SLEEP_OPTIONS = [
 	{
 		value: 0,
@@ -19566,11 +19588,13 @@ var SPEED_OPTIONS = [
 		label: "1.25x"
 	}
 ];
-var WatchMenuView = ({ waveTheme, bgEffect, accentColor, isShuffle, repeatMode, offlineMode, volume, eqPreset, playbackRate, sleepTimerMinutes, sleepRemainingSec, wakeLockEnabled, wakeLockSupported, myRoomCode, activeRoomId, isRoomActive, isHost, isPeerConnected, onChangeTheme, onChangeBgEffect, onChangeAccent, onToggleShuffle, onCycleRepeat, onToggleWakeLock, onChangeVolume, onChangeEq, onChangeSpeed, onSetSleepTimer, onOpenListenRoom, onCopyRoomCode, onJoinRoom, onLeaveRoom, shapeMode, onChangeShapeMode }) => {
+var WatchMenuView = ({ waveTheme, bgEffect, accentColor, isShuffle, repeatMode, offlineMode, volume, eqPreset, playbackRate, sleepTimerMinutes, sleepRemainingSec, wakeLockEnabled, wakeLockSupported, myRoomCode, activeRoomId, isRoomActive, isHost, isPeerConnected, onChangeTheme, onChangeBgEffect, onChangeAccent, onToggleShuffle, onCycleRepeat, onToggleWakeLock, onChangeVolume, onChangeEq, onChangeSpeed, onSetSleepTimer, onOpenListenRoom, onCopyRoomCode, onJoinRoom, onLeaveRoom, shapeMode, onChangeShapeMode, onToast }) => {
 	const m = useWatchMetrics();
 	const [activePopup, setActivePopup] = import_react$1.useState("none");
+	const [apkTab, setApkTab] = import_react$1.useState("qr");
 	const [roomInput, setRoomInput] = import_react$1.useState("");
 	const [copied, setCopied] = import_react$1.useState(false);
+	const [copiedApk, setCopiedApk] = import_react$1.useState(false);
 	const lastNonZeroVolRef = import_react$1.useRef(volume > 0 ? volume : 80);
 	const isMicro = m.tier === "micro";
 	const isLarge = m.tier === "large";
@@ -19595,7 +19619,28 @@ var WatchMenuView = ({ waveTheme, bgEffect, accentColor, isShuffle, repeatMode, 
 		setActivePopup("listen");
 	};
 	const handleOpenApk = () => {
+		setApkTab("qr");
 		setActivePopup("apk");
+	};
+	const handleCopyApkLink = async () => {
+		try {
+			if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(APK_DOWNLOAD_URL);
+			else {
+				const ta = document.createElement("textarea");
+				ta.value = APK_DOWNLOAD_URL;
+				ta.style.position = "fixed";
+				ta.style.opacity = "0";
+				document.body.appendChild(ta);
+				ta.select();
+				document.execCommand("copy");
+				document.body.removeChild(ta);
+			}
+			setCopiedApk(true);
+			onToast("Đã sao chép link tải APK");
+			setTimeout(() => setCopiedApk(false), 1800);
+		} catch {
+			onToast("Không sao chép được link APK");
+		}
 	};
 	const handleCopy = async () => {
 		if (await onCopyRoomCode()) {
@@ -20435,6 +20480,28 @@ var WatchMenuView = ({ waveTheme, bgEffect, accentColor, isShuffle, repeatMode, 
 						})]
 					}),
 					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "grid grid-cols-2 gap-1 p-0.5 rounded-xl bg-white/[0.06] border border-white/10 shrink-0",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+							type: "button",
+							onClick: () => setApkTab("qr"),
+							className: `rounded-lg font-semibold cursor-pointer transition-colors whitespace-nowrap ${apkTab === "qr" ? "bg-sky-500/30 text-sky-200 border border-sky-400/50" : "text-zinc-400 hover:text-white border border-transparent"}`,
+							style: {
+								height: isCompactUI ? 26 : 30,
+								fontSize: isCompactUI ? 10 : 11
+							},
+							children: "Mã QR"
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+							type: "button",
+							onClick: () => setApkTab("guide"),
+							className: `rounded-lg font-semibold cursor-pointer transition-colors whitespace-nowrap ${apkTab === "guide" ? "bg-cyan-500/25 text-cyan-200 border border-cyan-400/50" : "text-zinc-400 hover:text-white border border-transparent"}`,
+							style: {
+								height: isCompactUI ? 26 : 30,
+								fontSize: isCompactUI ? 10 : 11
+							},
+							children: "Android & Wear OS"
+						})]
+					}),
+					apkTab === "qr" ? /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 						className: "flex flex-col items-center justify-center gap-2",
 						children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 							className: "rounded-2xl bg-white flex items-center justify-center shadow-[0_0_24px_rgba(14,165,233,0.3)]",
@@ -20459,34 +20526,188 @@ var WatchMenuView = ({ waveTheme, bgEffect, accentColor, isShuffle, repeatMode, 
 							}), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
 								className: "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-semibold border border-cyan-300/45 bg-sky-500/20 text-cyan-200 shadow-[0_0_12px_rgba(0,245,212,0.28)] whitespace-nowrap",
 								style: { fontSize: isMicro ? 9 : 10 },
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { className: "w-1.5 h-1.5 rounded-full bg-[#00f5d4] shadow-[0_0_6px_#00f5d4] animate-pulse shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Phiên bản mới nhất · Android" })]
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { className: "w-1.5 h-1.5 rounded-full bg-[#00f5d4] shadow-[0_0_6px_#00f5d4] animate-pulse shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Mới nhất · Android & Wear OS" })]
 							})]
 						})]
-					}),
-					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 						className: "flex items-center gap-1.5 shrink-0 pt-0.5",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("a", {
-							href: APK_DOWNLOAD_URL,
-							target: "_blank",
-							rel: "noopener noreferrer",
-							className: "flex-1 rounded-xl border border-sky-200/55 text-white font-bold flex items-center justify-center gap-1 active:scale-[0.98] transition-transform whitespace-nowrap",
-							style: {
-								height: isMicro ? 34 : isLarge ? 42 : 38,
-								fontSize: isMicro ? 10 : isLarge ? 12 : 11,
-								background: "linear-gradient(135deg, #2563eb 0%, #0ea5e9 55%, #00f5d4 100%)",
-								boxShadow: "0 0 14px rgba(14, 165, 233, 0.5)"
-							},
-							children: [/* @__PURE__ */ import_jsx_runtime.jsx(Download, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Tải trực tiếp" })]
-						}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-							type: "button",
-							onClick: closePopup,
-							className: "flex-1 rounded-xl bg-white/10 border border-white/20 text-white font-semibold cursor-pointer hover:bg-white/15 active:scale-[0.98]",
-							style: {
-								height: isMicro ? 34 : isLarge ? 42 : 38,
-								fontSize: isMicro ? 10.5 : isLarge ? 12.5 : 11.5
-							},
-							children: "Đóng"
-						})]
+						children: [
+							/* @__PURE__ */ import_jsx_runtime.jsxs("a", {
+								href: APK_DOWNLOAD_URL,
+								target: "_blank",
+								rel: "noopener noreferrer",
+								className: "flex-1 rounded-xl border border-sky-200/55 text-white font-bold flex items-center justify-center gap-1 active:scale-[0.98] transition-transform whitespace-nowrap",
+								style: {
+									height: isMicro ? 34 : isLarge ? 42 : 38,
+									fontSize: isMicro ? 10 : isLarge ? 12 : 11,
+									background: "linear-gradient(135deg, #2563eb 0%, #0ea5e9 55%, #00f5d4 100%)",
+									boxShadow: "0 0 14px rgba(14, 165, 233, 0.5)"
+								},
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx(Download, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Tải trực tiếp" })]
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+								type: "button",
+								onClick: handleCopyApkLink,
+								"aria-label": "Sao chép link APK",
+								title: "Sao chép link APK",
+								className: `rounded-xl px-2.5 border font-semibold cursor-pointer active:scale-[0.98] flex items-center justify-center shrink-0 transition-colors ${copiedApk ? "bg-emerald-500/20 border-emerald-400 text-emerald-300" : "bg-white/10 border-white/20 text-white hover:bg-white/15"}`,
+								style: { height: isMicro ? 34 : isLarge ? 42 : 38 },
+								children: copiedApk ? /* @__PURE__ */ import_jsx_runtime.jsx(Check, { className: "w-3.5 h-3.5 shrink-0" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Copy, { className: "w-3.5 h-3.5 shrink-0" })
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+								type: "button",
+								onClick: closePopup,
+								className: "rounded-xl px-2.5 bg-white/10 border border-white/20 text-white font-semibold cursor-pointer hover:bg-white/15 active:scale-[0.98] shrink-0",
+								style: {
+									height: isMicro ? 34 : isLarge ? 42 : 38,
+									fontSize: isMicro ? 10 : 11
+								},
+								children: "Đóng"
+							})
+						]
+					})] }) : /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "space-y-2",
+						children: [
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "rounded-xl bg-white/[0.04] border border-white/10 p-2 space-y-1",
+								children: [
+									/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+										className: "font-bold text-white",
+										style: { fontSize: isCompactUI ? 10 : 11 },
+										children: "Đồng hồ Android lắp SIM (cài thẳng APK)"
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+										className: "text-sky-300/90 leading-snug",
+										style: { fontSize: isCompactUI ? 9 : 9.5 },
+										children: "Kospet · Lemfo · Zeblaze · Rogbid · Ultra Android (1.8\"–3.5\")"
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsxs("ol", {
+										className: "text-zinc-300 leading-snug list-decimal list-inside space-y-0.5",
+										style: { fontSize: isCompactUI ? 9.5 : 10.5 },
+										children: [
+											/* @__PURE__ */ import_jsx_runtime.jsx("li", { children: "Tải file APK hoặc gửi qua Bluetooth (Android)" }),
+											/* @__PURE__ */ import_jsx_runtime.jsx("li", { children: "Bật cho phép cài ứng dụng không rõ nguồn gốc" }),
+											/* @__PURE__ */ import_jsx_runtime.jsxs("li", { children: [
+												"Mở file ",
+												/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+													className: "text-sky-300 font-medium",
+													children: ".apk"
+												}),
+												" và bấm Cài đặt"
+											] })
+										]
+									})
+								]
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "rounded-xl bg-white/[0.04] border border-white/10 p-2 space-y-1.5",
+								children: [
+									/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+										className: "font-bold text-cyan-300",
+										style: { fontSize: isCompactUI ? 10 : 11 },
+										children: "Wear OS / Huawei / Xiaomi (chung Wi-Fi)"
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: "text-zinc-300 leading-snug space-y-0.5",
+										style: { fontSize: isCompactUI ? 9 : 9.5 },
+										children: [
+											/* @__PURE__ */ import_jsx_runtime.jsxs("p", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+												className: "text-white font-semibold",
+												children: "Xiaomi:"
+											}), " Watch 2, Watch 2 Pro, Watch 5"] }),
+											/* @__PURE__ */ import_jsx_runtime.jsxs("p", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+												className: "text-white font-semibold",
+												children: "Huawei:"
+											}), " Watch 2, Watch 3/3 Pro, Watch 4/4 Pro"] }),
+											/* @__PURE__ */ import_jsx_runtime.jsxs("p", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+												className: "text-white font-semibold",
+												children: "Wear OS khác:"
+											}), " Galaxy Watch 4/5/6/7/Ultra, Pixel Watch, TicWatch, OnePlus Watch"] })
+										]
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsxs("ol", {
+										className: "text-zinc-300 leading-snug list-decimal list-inside space-y-0.5 pt-0.5 border-t border-white/10",
+										style: { fontSize: isCompactUI ? 9.5 : 10.5 },
+										children: [
+											/* @__PURE__ */ import_jsx_runtime.jsxs("li", { children: [
+												"Bật ",
+												/* @__PURE__ */ import_jsx_runtime.jsx("b", { children: "Gỡ lỗi ADB qua Wi-Fi" }),
+												" trong Cài đặt"
+											] }),
+											/* @__PURE__ */ import_jsx_runtime.jsx("li", { children: "Kết nối điện thoại Android & đồng hồ cùng Wi-Fi" }),
+											/* @__PURE__ */ import_jsx_runtime.jsx("li", { children: "Mở app bên dưới, nhập IP rồi chọn file APK để cài" })
+										]
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: "grid grid-cols-2 gap-1.5 pt-0.5",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsxs("a", {
+											href: BUGJAEGER_STORE_URL,
+											target: "_blank",
+											rel: "noopener noreferrer",
+											className: "rounded-lg px-1.5 border border-cyan-300/40 bg-cyan-500/15 text-cyan-200 font-semibold flex items-center justify-center gap-1 active:scale-[0.97] whitespace-nowrap truncate",
+											style: {
+												height: isCompactUI ? 30 : 34,
+												fontSize: isCompactUI ? 9.5 : 10.5
+											},
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx(ExternalLink, { className: "w-3 h-3 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+												className: "truncate",
+												children: "Bugjaeger"
+											})]
+										}), /* @__PURE__ */ import_jsx_runtime.jsxs("a", {
+											href: WEAR_INSTALLER_STORE_URL,
+											target: "_blank",
+											rel: "noopener noreferrer",
+											className: "rounded-lg px-1.5 border border-sky-300/40 bg-sky-500/15 text-sky-200 font-semibold flex items-center justify-center gap-1 active:scale-[0.97] whitespace-nowrap truncate",
+											style: {
+												height: isCompactUI ? 30 : 34,
+												fontSize: isCompactUI ? 9.5 : 10.5
+											},
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx(ExternalLink, { className: "w-3 h-3 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+												className: "truncate",
+												children: "Wear Installer"
+											})]
+										})]
+									})
+								]
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+								className: "rounded-xl bg-white/[0.03] border border-white/10 px-2 py-1.5",
+								children: /* @__PURE__ */ import_jsx_runtime.jsxs("p", {
+									className: "text-zinc-400 leading-snug",
+									style: { fontSize: isCompactUI ? 9 : 9.5 },
+									children: [
+										/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+											className: "text-zinc-200 font-semibold",
+											children: "Điều khiển qua Bluetooth từ điện thoại:"
+										}),
+										" ",
+										"Huawei Watch GT/Fit, Honor, Xiaomi Watch S, Redmi Watch, Amazfit."
+									]
+								})
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "flex items-center gap-1.5 shrink-0 pt-0.5",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+									type: "button",
+									onClick: handleCopyApkLink,
+									className: `flex-1 rounded-xl border font-bold flex items-center justify-center gap-1 cursor-pointer active:scale-[0.98] whitespace-nowrap ${copiedApk ? "bg-emerald-500/20 border-emerald-400 text-emerald-300" : "bg-sky-500/20 border-sky-300/45 text-sky-200 hover:bg-sky-500/30"}`,
+									style: {
+										height: isMicro ? 32 : isLarge ? 40 : 36,
+										fontSize: isCompactUI ? 10 : 11
+									},
+									children: [copiedApk ? /* @__PURE__ */ import_jsx_runtime.jsx(Check, { className: "w-3.5 h-3.5 shrink-0" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Copy, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: copiedApk ? "Đã chép link" : "Copy link APK" })]
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+									type: "button",
+									onClick: closePopup,
+									className: "rounded-xl px-3 bg-white/10 border border-white/20 text-white font-semibold cursor-pointer hover:bg-white/15 active:scale-[0.98] shrink-0",
+									style: {
+										height: isMicro ? 32 : isLarge ? 40 : 36,
+										fontSize: isCompactUI ? 10 : 11
+									},
+									children: "Đóng"
+								})]
+							})
+						]
 					})
 				]
 			})
@@ -25111,6 +25332,14 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     margin-inline: auto;
   }
 
+  .-mt-0 {
+    margin-top: 0;
+  }
+
+  .-mt-0\.5 {
+    margin-top: calc(var(--spacing) * -.5);
+  }
+
   .mt-0 {
     margin-top: 0;
   }
@@ -25303,14 +25532,6 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     max-height: 88dvh;
   }
 
-  .max-h-\[90\%\] {
-    max-height: 90%;
-  }
-
-  .max-h-\[92\%\] {
-    max-height: 92%;
-  }
-
   .min-h-0 {
     min-height: 0;
   }
@@ -25403,10 +25624,6 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     max-width: 62%;
   }
 
-  .max-w-\[88\%\] {
-    max-width: 88%;
-  }
-
   .max-w-\[96px\] {
     max-width: 96px;
   }
@@ -25419,16 +25636,8 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     max-width: 235px;
   }
 
-  .max-w-\[270px\] {
-    max-width: 270px;
-  }
-
   .max-w-\[310px\] {
     max-width: 310px;
-  }
-
-  .max-w-\[330px\] {
-    max-width: 330px;
   }
 
   .max-w-full {
@@ -25655,6 +25864,12 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     margin-block: 0;
   }
 
+  :where(.space-y-0\.5 > :not(:last-child)) {
+    --tw-space-y-reverse: 0;
+    margin-block-start: calc(calc(var(--spacing) * .5) * var(--tw-space-y-reverse));
+    margin-block-end: calc(calc(var(--spacing) * .5) * calc(1 - var(--tw-space-y-reverse)));
+  }
+
   :where(.space-y-1 > :not(:last-child)) {
     --tw-space-y-reverse: 0;
     margin-block-start: calc(var(--spacing) * var(--tw-space-y-reverse));
@@ -25844,6 +26059,16 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     border-color: var(--color-cyan-300);
   }
 
+  .border-cyan-300\/40 {
+    border-color: #53eafd66;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .border-cyan-300\/40 {
+      border-color: color-mix(in oklab, var(--color-cyan-300) 40%, transparent);
+    }
+  }
+
   .border-cyan-300\/45 {
     border-color: #53eafd73;
   }
@@ -25875,6 +26100,16 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
   @supports (color: color-mix(in lab, red, red)) {
     .border-cyan-400\/40 {
       border-color: color-mix(in oklab, var(--color-cyan-400) 40%, transparent);
+    }
+  }
+
+  .border-cyan-400\/50 {
+    border-color: #00d2ef80;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .border-cyan-400\/50 {
+      border-color: color-mix(in oklab, var(--color-cyan-400) 50%, transparent);
     }
   }
 
@@ -26023,6 +26258,30 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
   @supports (color: color-mix(in lab, red, red)) {
     .border-sky-200\/55 {
       border-color: color-mix(in oklab, var(--color-sky-200) 55%, transparent);
+    }
+  }
+
+  .border-sky-300 {
+    border-color: var(--color-sky-300);
+  }
+
+  .border-sky-300\/40 {
+    border-color: #77d4ff66;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .border-sky-300\/40 {
+      border-color: color-mix(in oklab, var(--color-sky-300) 40%, transparent);
+    }
+  }
+
+  .border-sky-300\/45 {
+    border-color: #77d4ff73;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .border-sky-300\/45 {
+      border-color: color-mix(in oklab, var(--color-sky-300) 45%, transparent);
     }
   }
 
@@ -26264,22 +26523,22 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     }
   }
 
-  .bg-black\/95 {
-    background-color: #000000f2;
-  }
-
-  @supports (color: color-mix(in lab, red, red)) {
-    .bg-black\/95 {
-      background-color: color-mix(in oklab, var(--color-black) 95%, transparent);
-    }
-  }
-
   .bg-cyan-400 {
     background-color: var(--color-cyan-400);
   }
 
   .bg-cyan-500 {
     background-color: var(--color-cyan-500);
+  }
+
+  .bg-cyan-500\/15 {
+    background-color: #00b7d726;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .bg-cyan-500\/15 {
+      background-color: color-mix(in oklab, var(--color-cyan-500) 15%, transparent);
+    }
   }
 
   .bg-cyan-500\/20 {
@@ -26434,6 +26693,16 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     }
   }
 
+  .bg-sky-500\/30 {
+    background-color: #00a5ef4d;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .bg-sky-500\/30 {
+      background-color: color-mix(in oklab, var(--color-sky-500) 30%, transparent);
+    }
+  }
+
   .bg-sky-600 {
     background-color: var(--color-sky-600);
   }
@@ -26473,6 +26742,36 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
   @supports (color: color-mix(in lab, red, red)) {
     .bg-white\/35 {
       background-color: color-mix(in oklab, var(--color-white) 35%, transparent);
+    }
+  }
+
+  .bg-white\/\[0\.03\] {
+    background-color: #ffffff08;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .bg-white\/\[0\.03\] {
+      background-color: color-mix(in oklab, var(--color-white) 3%, transparent);
+    }
+  }
+
+  .bg-white\/\[0\.04\] {
+    background-color: #ffffff0a;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .bg-white\/\[0\.04\] {
+      background-color: color-mix(in oklab, var(--color-white) 4%, transparent);
+    }
+  }
+
+  .bg-white\/\[0\.06\] {
+    background-color: #ffffff0f;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .bg-white\/\[0\.06\] {
+      background-color: color-mix(in oklab, var(--color-white) 6%, transparent);
     }
   }
 
@@ -26671,6 +26970,10 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
 
   .p-0 {
     padding: 0;
+  }
+
+  .p-0\.5 {
+    padding: calc(var(--spacing) * .5);
   }
 
   .p-1 {
@@ -27092,6 +27395,16 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     color: var(--color-sky-300);
   }
 
+  .text-sky-300\/90 {
+    color: #77d4ffe6;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .text-sky-300\/90 {
+      color: color-mix(in oklab, var(--color-sky-300) 90%, transparent);
+    }
+  }
+
   .text-sky-400 {
     color: var(--color-sky-400);
   }
@@ -27503,6 +27816,16 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     @supports (color: color-mix(in lab, red, red)) {
       .hover\:bg-sky-500\/25:hover {
         background-color: color-mix(in oklab, var(--color-sky-500) 25%, transparent);
+      }
+    }
+
+    .hover\:bg-sky-500\/30:hover {
+      background-color: #00a5ef4d;
+    }
+
+    @supports (color: color-mix(in lab, red, red)) {
+      .hover\:bg-sky-500\/30:hover {
+        background-color: color-mix(in oklab, var(--color-sky-500) 30%, transparent);
       }
     }
 

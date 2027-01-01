@@ -5,6 +5,7 @@ import {
   Circle,
   Copy,
   Download,
+  ExternalLink,
   Headphones,
   LogOut,
   Repeat,
@@ -88,6 +89,10 @@ interface WatchMenuViewProps {
 
 const APK_DOWNLOAD_URL =
   'https://github.com/vnthanyeu/watchplus/releases/latest/download/1chai65-watch-universal.apk';
+const BUGJAEGER_STORE_URL =
+  'https://play.google.com/store/apps/details?id=eu.sisik.hackendebug';
+const WEAR_INSTALLER_STORE_URL =
+  'https://play.google.com/store/apps/details?id=org.freepoc.wearinstaller2';
 
 const SLEEP_OPTIONS: { value: SleepTimerMinutes; label: string }[] = [
   { value: 0, label: 'Tắt' },
@@ -151,11 +156,14 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
   onLeaveRoom,
   shapeMode,
   onChangeShapeMode,
+  onToast,
 }) => {
   const m = useWatchMetrics();
   const [activePopup, setActivePopup] = useState<'none' | 'tuner' | 'effects' | 'listen' | 'apk'>('none');
+  const [apkTab, setApkTab] = useState<'qr' | 'guide'>('qr');
   const [roomInput, setRoomInput] = useState('');
   const [copied, setCopied] = useState(false);
+  const [copiedApk, setCopiedApk] = useState(false);
   const lastNonZeroVolRef = useRef(volume > 0 ? volume : 80);
 
   const isMicro = m.tier === 'micro';
@@ -193,7 +201,30 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
   };
 
   const handleOpenApk = () => {
+    setApkTab('qr');
     setActivePopup('apk');
+  };
+
+  const handleCopyApkLink = async () => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(APK_DOWNLOAD_URL);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = APK_DOWNLOAD_URL;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      setCopiedApk(true);
+      onToast('Đã sao chép link tải APK');
+      setTimeout(() => setCopiedApk(false), 1800);
+    } catch {
+      onToast('Không sao chép được link APK');
+    }
   };
 
   const handleCopy = async () => {
@@ -1128,69 +1159,240 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
               </button>
             </div>
 
-            {/* High-Contrast Crisp White Square QR Card */}
-            <div className="flex flex-col items-center justify-center gap-2">
-              <div
-                className="rounded-2xl bg-white flex items-center justify-center shadow-[0_0_24px_rgba(14,165,233,0.3)]"
-                style={{
-                  padding: isMicro ? 7 : 10,
-                  width: qrSize + (isMicro ? 14 : 20),
-                  height: qrSize + (isMicro ? 14 : 20),
-                }}
-              >
-                <QRCodeSVG
-                  value={APK_DOWNLOAD_URL}
-                  size={qrSize}
-                  level="M"
-                  bgColor="#ffffff"
-                  fgColor="#000000"
-                />
-              </div>
-
-              {/* Version Info */}
-              <div className="text-center space-y-1.5 max-w-full px-1">
-                <p
-                  className="text-zinc-200 font-medium leading-snug"
-                  style={{ fontSize: isMicro ? 9.5 : isLarge ? 11.5 : 10.5 }}
-                >
-                  Quét mã để tải bản cập nhật mới nhất
-                </p>
-                <span
-                  className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-semibold border border-cyan-300/45 bg-sky-500/20 text-cyan-200 shadow-[0_0_12px_rgba(0,245,212,0.28)] whitespace-nowrap"
-                  style={{ fontSize: isMicro ? 9 : 10 }}
-                >
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#00f5d4] shadow-[0_0_6px_#00f5d4] animate-pulse shrink-0" />
-                  <span>Phiên bản mới nhất · Android</span>
-                </span>
-              </div>
-            </div>
-
-            {/* Bottom 2 Side-by-Side Buttons: Direct Download Link + Close */}
-            <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
-              <a
-                href={APK_DOWNLOAD_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex-1 rounded-xl border border-sky-200/55 text-white font-bold flex items-center justify-center gap-1 active:scale-[0.98] transition-transform whitespace-nowrap"
-                style={{
-                  height: isMicro ? 34 : isLarge ? 42 : 38,
-                  fontSize: isMicro ? 10 : isLarge ? 12 : 11,
-                  background: 'linear-gradient(135deg, #2563eb 0%, #0ea5e9 55%, #00f5d4 100%)',
-                  boxShadow: '0 0 14px rgba(14, 165, 233, 0.5)',
-                }}
-              >
-                <Download className="w-3.5 h-3.5 shrink-0" />
-                <span>Tải trực tiếp</span>
-              </a>
+            {/* Segmented Tab Switcher: Mã QR / Hướng dẫn */}
+            <div className="grid grid-cols-2 gap-1 p-0.5 rounded-xl bg-white/[0.06] border border-white/10 shrink-0">
               <button
                 type="button"
-                onClick={closePopup}
-                className="flex-1 rounded-xl bg-white/10 border border-white/20 text-white font-semibold cursor-pointer hover:bg-white/15 active:scale-[0.98]"
-                style={{ height: isMicro ? 34 : isLarge ? 42 : 38, fontSize: isMicro ? 10.5 : isLarge ? 12.5 : 11.5 }}
+                onClick={() => setApkTab('qr')}
+                className={`rounded-lg font-semibold cursor-pointer transition-colors whitespace-nowrap ${
+                  apkTab === 'qr'
+                    ? 'bg-sky-500/30 text-sky-200 border border-sky-400/50'
+                    : 'text-zinc-400 hover:text-white border border-transparent'
+                }`}
+                style={{ height: isCompactUI ? 26 : 30, fontSize: isCompactUI ? 10 : 11 }}
               >
-                Đóng
+                Mã QR
+              </button>
+              <button
+                type="button"
+                onClick={() => setApkTab('guide')}
+                className={`rounded-lg font-semibold cursor-pointer transition-colors whitespace-nowrap ${
+                  apkTab === 'guide'
+                    ? 'bg-cyan-500/25 text-cyan-200 border border-cyan-400/50'
+                    : 'text-zinc-400 hover:text-white border border-transparent'
+                }`}
+                style={{ height: isCompactUI ? 26 : 30, fontSize: isCompactUI ? 10 : 11 }}
+              >
+                Android &amp; Wear OS
               </button>
             </div>
+
+            {apkTab === 'qr' ? (
+              <>
+                {/* High-Contrast Crisp White Square QR Card */}
+                <div className="flex flex-col items-center justify-center gap-2">
+                  <div
+                    className="rounded-2xl bg-white flex items-center justify-center shadow-[0_0_24px_rgba(14,165,233,0.3)]"
+                    style={{
+                      padding: isMicro ? 7 : 10,
+                      width: qrSize + (isMicro ? 14 : 20),
+                      height: qrSize + (isMicro ? 14 : 20),
+                    }}
+                  >
+                    <QRCodeSVG
+                      value={APK_DOWNLOAD_URL}
+                      size={qrSize}
+                      level="M"
+                      bgColor="#ffffff"
+                      fgColor="#000000"
+                    />
+                  </div>
+
+                  {/* Version Info */}
+                  <div className="text-center space-y-1.5 max-w-full px-1">
+                    <p
+                      className="text-zinc-200 font-medium leading-snug"
+                      style={{ fontSize: isMicro ? 9.5 : isLarge ? 11.5 : 10.5 }}
+                    >
+                      Quét mã để tải bản cập nhật mới nhất
+                    </p>
+                    <span
+                      className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-semibold border border-cyan-300/45 bg-sky-500/20 text-cyan-200 shadow-[0_0_12px_rgba(0,245,212,0.28)] whitespace-nowrap"
+                      style={{ fontSize: isMicro ? 9 : 10 }}
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#00f5d4] shadow-[0_0_6px_#00f5d4] animate-pulse shrink-0" />
+                      <span>Mới nhất · Android &amp; Wear OS</span>
+                    </span>
+                  </div>
+                </div>
+
+                {/* Primary Actions: Direct Download + Copy Link + Close */}
+                <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
+                  <a
+                    href={APK_DOWNLOAD_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex-1 rounded-xl border border-sky-200/55 text-white font-bold flex items-center justify-center gap-1 active:scale-[0.98] transition-transform whitespace-nowrap"
+                    style={{
+                      height: isMicro ? 34 : isLarge ? 42 : 38,
+                      fontSize: isMicro ? 10 : isLarge ? 12 : 11,
+                      background: 'linear-gradient(135deg, #2563eb 0%, #0ea5e9 55%, #00f5d4 100%)',
+                      boxShadow: '0 0 14px rgba(14, 165, 233, 0.5)',
+                    }}
+                  >
+                    <Download className="w-3.5 h-3.5 shrink-0" />
+                    <span>Tải trực tiếp</span>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={handleCopyApkLink}
+                    aria-label="Sao chép link APK"
+                    title="Sao chép link APK"
+                    className={`rounded-xl px-2.5 border font-semibold cursor-pointer active:scale-[0.98] flex items-center justify-center shrink-0 transition-colors ${
+                      copiedApk
+                        ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300'
+                        : 'bg-white/10 border-white/20 text-white hover:bg-white/15'
+                    }`}
+                    style={{ height: isMicro ? 34 : isLarge ? 42 : 38 }}
+                  >
+                    {copiedApk ? (
+                      <Check className="w-3.5 h-3.5 shrink-0" />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5 shrink-0" />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={closePopup}
+                    className="rounded-xl px-2.5 bg-white/10 border border-white/20 text-white font-semibold cursor-pointer hover:bg-white/15 active:scale-[0.98] shrink-0"
+                    style={{ height: isMicro ? 34 : isLarge ? 42 : 38, fontSize: isMicro ? 10 : 11 }}
+                  >
+                    Đóng
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div className="space-y-2">
+                {/* Android / SIM Smartwatch Guide */}
+                <div className="rounded-xl bg-white/[0.04] border border-white/10 p-2 space-y-1">
+                  <p
+                    className="font-bold text-white"
+                    style={{ fontSize: isCompactUI ? 10 : 11 }}
+                  >
+                    Đồng hồ Android lắp SIM (cài thẳng APK)
+                  </p>
+                  <p
+                    className="text-sky-300/90 leading-snug"
+                    style={{ fontSize: isCompactUI ? 9 : 9.5 }}
+                  >
+                    Kospet · Lemfo · Zeblaze · Rogbid · Ultra Android (1.8&quot;–3.5&quot;)
+                  </p>
+                  <ol
+                    className="text-zinc-300 leading-snug list-decimal list-inside space-y-0.5"
+                    style={{ fontSize: isCompactUI ? 9.5 : 10.5 }}
+                  >
+                    <li>Tải file APK hoặc gửi qua Bluetooth (Android)</li>
+                    <li>Bật cho phép cài ứng dụng không rõ nguồn gốc</li>
+                    <li>Mở file <span className="text-sky-300 font-medium">.apk</span> và bấm Cài đặt</li>
+                  </ol>
+                </div>
+
+                {/* Wear OS / Huawei / Xiaomi (Wi-Fi ADB) Guide */}
+                <div className="rounded-xl bg-white/[0.04] border border-white/10 p-2 space-y-1.5">
+                  <p
+                    className="font-bold text-cyan-300"
+                    style={{ fontSize: isCompactUI ? 10 : 11 }}
+                  >
+                    Wear OS / Huawei / Xiaomi (chung Wi-Fi)
+                  </p>
+                  <div
+                    className="text-zinc-300 leading-snug space-y-0.5"
+                    style={{ fontSize: isCompactUI ? 9 : 9.5 }}
+                  >
+                    <p>
+                      <span className="text-white font-semibold">Xiaomi:</span> Watch 2, Watch 2 Pro, Watch 5
+                    </p>
+                    <p>
+                      <span className="text-white font-semibold">Huawei:</span> Watch 2, Watch 3/3 Pro, Watch 4/4 Pro
+                    </p>
+                    <p>
+                      <span className="text-white font-semibold">Wear OS khác:</span> Galaxy Watch 4/5/6/7/Ultra, Pixel Watch, TicWatch, OnePlus Watch
+                    </p>
+                  </div>
+                  <ol
+                    className="text-zinc-300 leading-snug list-decimal list-inside space-y-0.5 pt-0.5 border-t border-white/10"
+                    style={{ fontSize: isCompactUI ? 9.5 : 10.5 }}
+                  >
+                    <li>Bật <b>Gỡ lỗi ADB qua Wi-Fi</b> trong Cài đặt</li>
+                    <li>Kết nối điện thoại Android &amp; đồng hồ cùng Wi-Fi</li>
+                    <li>Mở app bên dưới, nhập IP rồi chọn file APK để cài</li>
+                  </ol>
+
+                  <div className="grid grid-cols-2 gap-1.5 pt-0.5">
+                    <a
+                      href={BUGJAEGER_STORE_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="rounded-lg px-1.5 border border-cyan-300/40 bg-cyan-500/15 text-cyan-200 font-semibold flex items-center justify-center gap-1 active:scale-[0.97] whitespace-nowrap truncate"
+                      style={{ height: isCompactUI ? 30 : 34, fontSize: isCompactUI ? 9.5 : 10.5 }}
+                    >
+                      <ExternalLink className="w-3 h-3 shrink-0" />
+                      <span className="truncate">Bugjaeger</span>
+                    </a>
+                    <a
+                      href={WEAR_INSTALLER_STORE_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="rounded-lg px-1.5 border border-sky-300/40 bg-sky-500/15 text-sky-200 font-semibold flex items-center justify-center gap-1 active:scale-[0.97] whitespace-nowrap truncate"
+                      style={{ height: isCompactUI ? 30 : 34, fontSize: isCompactUI ? 9.5 : 10.5 }}
+                    >
+                      <ExternalLink className="w-3 h-3 shrink-0" />
+                      <span className="truncate">Wear Installer</span>
+                    </a>
+                  </div>
+                </div>
+
+                {/* Bluetooth Media-Control Note for Non-APK Watches */}
+                <div className="rounded-xl bg-white/[0.03] border border-white/10 px-2 py-1.5">
+                  <p
+                    className="text-zinc-400 leading-snug"
+                    style={{ fontSize: isCompactUI ? 9 : 9.5 }}
+                  >
+                    <span className="text-zinc-200 font-semibold">Điều khiển qua Bluetooth từ điện thoại:</span>{' '}
+                    Huawei Watch GT/Fit, Honor, Xiaomi Watch S, Redmi Watch, Amazfit.
+                  </p>
+                </div>
+
+                {/* Copy APK Link + Close */}
+                <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
+                  <button
+                    type="button"
+                    onClick={handleCopyApkLink}
+                    className={`flex-1 rounded-xl border font-bold flex items-center justify-center gap-1 cursor-pointer active:scale-[0.98] whitespace-nowrap ${
+                      copiedApk
+                        ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300'
+                        : 'bg-sky-500/20 border-sky-300/45 text-sky-200 hover:bg-sky-500/30'
+                    }`}
+                    style={{ height: isMicro ? 32 : isLarge ? 40 : 36, fontSize: isCompactUI ? 10 : 11 }}
+                  >
+                    {copiedApk ? (
+                      <Check className="w-3.5 h-3.5 shrink-0" />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5 shrink-0" />
+                    )}
+                    <span>{copiedApk ? 'Đã chép link' : 'Copy link APK'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={closePopup}
+                    className="rounded-xl px-3 bg-white/10 border border-white/20 text-white font-semibold cursor-pointer hover:bg-white/15 active:scale-[0.98] shrink-0"
+                    style={{ height: isMicro ? 32 : isLarge ? 40 : 36, fontSize: isCompactUI ? 10 : 11 }}
+                  >
+                    Đóng
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}
