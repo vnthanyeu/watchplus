@@ -3,11 +3,9 @@ import { QRCodeSVG } from 'qrcode.react';
 import {
   Check,
   Copy,
+  Download,
   Headphones,
-  Loader2,
   LogOut,
-  QrCode,
-  RefreshCw,
   Repeat,
   Repeat1,
   Shuffle,
@@ -83,6 +81,9 @@ interface WatchMenuViewProps {
   onToast: (msg: string) => void;
 }
 
+const APK_DOWNLOAD_URL =
+  'https://github.com/vnthanyeu/watchplus/releases/latest/download/1chai65-watch-universal.apk';
+
 const SLEEP_OPTIONS: { value: SleepTimerMinutes; label: string }[] = [
   { value: 0, label: 'Tắt' },
   { value: 15, label: '15p' },
@@ -129,11 +130,6 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
   isRoomActive,
   isHost,
   isPeerConnected,
-  qrPeerId,
-  qrShareUrl,
-  qrStatus,
-  qrErrorMsg,
-  qrLastReceived,
   onChangeTheme,
   onChangeBgEffect,
   onChangeAccent,
@@ -148,15 +144,11 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
   onCopyRoomCode,
   onJoinRoom,
   onLeaveRoom,
-  onOpenQrSync,
-  onRegenerateQr,
-  onToast,
 }) => {
   const m = useWatchMetrics();
-  const [activePopup, setActivePopup] = useState<'none' | 'tuner' | 'effects' | 'listen' | 'qr'>('none');
+  const [activePopup, setActivePopup] = useState<'none' | 'tuner' | 'effects' | 'listen' | 'apk'>('none');
   const [roomInput, setRoomInput] = useState('');
   const [copied, setCopied] = useState(false);
-  const [qrLinkCopied, setQrLinkCopied] = useState(false);
   const lastNonZeroVolRef = useRef(volume > 0 ? volume : 80);
 
   const isMicro = m.tier === 'micro';
@@ -181,25 +173,8 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
     setActivePopup('listen');
   };
 
-  const handleOpenQr = () => {
-    onOpenQrSync();
-    setActivePopup('qr');
-  };
-
-  const handleCopyQrLink = async () => {
-    if (!qrShareUrl) return;
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(qrShareUrl);
-      } else {
-        throw new Error('no clipboard');
-      }
-      setQrLinkCopied(true);
-      onToast('Đã sao chép link đồng bộ QR');
-      setTimeout(() => setQrLinkCopied(false), 1800);
-    } catch {
-      onToast('Không sao chép được link');
-    }
+  const handleOpenApk = () => {
+    setActivePopup('apk');
   };
 
   const handleCopy = async () => {
@@ -293,10 +268,10 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
               )}
             </button>
 
-            {/* Row 2 Right: Đồng bộ QR (Blue -> Cyan gradient) */}
+            {/* Row 2 Right: Tải APK (Blue -> Cyan gradient) */}
             <button
               type="button"
-              onClick={handleOpenQr}
+              onClick={handleOpenApk}
               className="w-full rounded-full px-2 border border-sky-200/50 text-white font-bold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap truncate active:scale-[0.97] transition-transform"
               style={{
                 height: btnH,
@@ -305,11 +280,11 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
                 boxShadow: '0 0 14px rgba(14, 165, 233, 0.44)',
               }}
             >
-              <QrCode
+              <Download
                 className="shrink-0"
                 style={{ width: isMicro ? 12.5 : 14.5, height: isMicro ? 12.5 : 14.5 }}
               />
-              <span className="truncate">Đồng bộ QR</span>
+              <span className="truncate">Tải APK</span>
             </button>
           </div>
         </section>
@@ -1036,15 +1011,15 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
         </div>
       )}
 
-      {/* Popup 4: Đồng bộ QR (WebRTC PeerJS Receiver) */}
-      {activePopup === 'qr' && (
+      {/* Popup 4: Tải APK (High-contrast QR Download) */}
+      {activePopup === 'apk' && (
         <div
-          className="absolute inset-0 z-[100] bg-black/82 backdrop-blur-sm flex items-center justify-center p-2"
+          className="absolute inset-0 z-[100] bg-black/92 backdrop-blur-xl flex items-center justify-center p-2"
           data-no-swipe="true"
           onClick={closePopup}
         >
           <div
-            className="w-full max-w-[330px] max-h-[92%] watch-scroll rounded-2xl glass-surface text-left"
+            className="w-full max-w-[330px] max-h-[92%] watch-scroll rounded-2xl bg-zinc-950/92 backdrop-blur-2xl border border-white/15 shadow-[0_12px_40px_rgba(0,0,0,0.85)] text-left"
             style={{
               padding: popupPad,
               display: 'flex',
@@ -1059,132 +1034,82 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
                 className="flex items-center gap-1.5 text-white font-bold leading-none"
                 style={{ fontSize: isMicro ? 12 : isLarge ? 15 : 13.5 }}
               >
-                <QrCode
+                <Download
                   className="text-sky-400 shrink-0"
                   style={{ width: isMicro ? 14 : 16, height: isMicro ? 14 : 16 }}
                 />
-                <span>Đồng bộ QR</span>
+                <span>Tải APK</span>
               </div>
               <button
                 type="button"
                 onClick={closePopup}
                 aria-label="Đóng"
-                className="rounded-lg bg-zinc-800/90 text-zinc-300 flex items-center justify-center shrink-0 cursor-pointer hover:text-white active:scale-95"
+                className="rounded-lg bg-zinc-800/95 text-zinc-300 flex items-center justify-center shrink-0 cursor-pointer hover:text-white active:scale-95"
                 style={{ width: isMicro ? 24 : 28, height: isMicro ? 24 : 28 }}
               >
                 <X style={{ width: isMicro ? 14 : 16, height: isMicro ? 14 : 16 }} />
               </button>
             </div>
 
-            {/* Crisp White Card containing QR code */}
-            <div className="flex flex-col items-center justify-center gap-1.5">
+            {/* High-Contrast Crisp White Square QR Card */}
+            <div className="flex flex-col items-center justify-center gap-2">
               <div
-                className="rounded-xl bg-white flex items-center justify-center shadow-lg"
+                className="rounded-2xl bg-white flex items-center justify-center shadow-[0_0_24px_rgba(14,165,233,0.3)]"
                 style={{
-                  padding: isMicro ? 6 : 8,
-                  width: qrSize + (isMicro ? 12 : 16),
-                  height: qrSize + (isMicro ? 12 : 16),
+                  padding: isMicro ? 7 : 10,
+                  width: qrSize + (isMicro ? 14 : 20),
+                  height: qrSize + (isMicro ? 14 : 20),
                 }}
               >
-                {qrStatus === 'error' ? (
-                  <div className="text-center text-zinc-800 px-1 space-y-1.5">
-                    <p className="text-[10.5px] font-semibold leading-tight">
-                      {qrErrorMsg || 'Lỗi WebRTC'}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={onRegenerateQr}
-                      className="px-2.5 py-1 rounded-lg bg-sky-600 text-white text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer"
-                    >
-                      <RefreshCw className="w-3 h-3" />
-                      <span>Tạo lại</span>
-                    </button>
-                  </div>
-                ) : qrShareUrl && qrStatus !== 'initializing' ? (
-                  <QRCodeSVG
-                    value={qrShareUrl}
-                    size={qrSize}
-                    level="M"
-                    bgColor="#ffffff"
-                    fgColor="#000000"
-                  />
-                ) : (
-                  <Loader2 className="w-7 h-7 text-sky-600 animate-spin" />
-                )}
+                <QRCodeSVG
+                  value={APK_DOWNLOAD_URL}
+                  size={qrSize}
+                  level="M"
+                  bgColor="#ffffff"
+                  fgColor="#000000"
+                />
               </div>
 
-              {/* Status & Peer ID */}
-              <div className="text-center space-y-0.5 max-w-full">
+              {/* Version Info */}
+              <div className="text-center space-y-1.5 max-w-full px-1">
                 <p
-                  className={`font-semibold leading-tight flex items-center justify-center gap-1 ${
-                    qrStatus === 'connected' || qrStatus === 'receiving'
-                      ? 'text-emerald-300'
-                      : qrStatus === 'error'
-                        ? 'text-red-300'
-                        : 'text-sky-200'
-                  }`}
-                  style={{ fontSize: isMicro ? 9.5 : 10.5 }}
+                  className="text-zinc-200 font-medium leading-snug"
+                  style={{ fontSize: isMicro ? 9.5 : isLarge ? 11.5 : 10.5 }}
                 >
-                  {(qrStatus === 'connected' || qrStatus === 'receiving') && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
-                  )}
-                  <span className="truncate">
-                    {qrStatus === 'initializing'
-                      ? 'Đang tạo mã QR...'
-                      : qrStatus === 'ready'
-                        ? 'Quét camera để bắn nhạc'
-                        : qrStatus === 'connected'
-                          ? 'Đã kết nối điện thoại'
-                          : qrStatus === 'receiving'
-                            ? 'Đang nhận nhạc...'
-                            : qrErrorMsg || 'Lỗi kết nối'}
-                  </span>
+                  Quét mã để tải bản cập nhật mới nhất
                 </p>
-                {qrPeerId && (
-                  <p
-                    className="font-mono-num text-zinc-400 truncate"
-                    style={{ fontSize: isMicro ? 8.5 : 9.5 }}
-                  >
-                    ID: {qrPeerId}
-                  </p>
-                )}
-                {qrLastReceived && (
-                  <p
-                    className="text-emerald-300/90 truncate max-w-[220px] mx-auto"
-                    style={{ fontSize: isMicro ? 8.5 : 9.5 }}
-                  >
-                    Vừa nhận: {qrLastReceived}
-                  </p>
-                )}
+                <span
+                  className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-semibold border border-cyan-300/45 bg-sky-500/20 text-cyan-200 shadow-[0_0_12px_rgba(0,245,212,0.28)] whitespace-nowrap"
+                  style={{ fontSize: isMicro ? 9 : 10 }}
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#00f5d4] shadow-[0_0_6px_#00f5d4] animate-pulse shrink-0" />
+                  <span>Phiên bản mới nhất · Android</span>
+                </span>
               </div>
             </div>
 
-            {/* Footer: Copy Link + Close */}
-            <div className="flex items-center gap-1.5 shrink-0">
-              {qrShareUrl && (
-                <button
-                  type="button"
-                  onClick={handleCopyQrLink}
-                  className={`rounded-xl px-2.5 border font-semibold inline-flex items-center gap-1 cursor-pointer active:scale-[0.98] shrink-0 ${
-                    qrLinkCopied
-                      ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300'
-                      : 'bg-sky-500/15 border-sky-400/40 text-sky-200'
-                  }`}
-                  style={{ height: isMicro ? 34 : isLarge ? 42 : 38, fontSize: isMicro ? 10 : 11 }}
-                >
-                  {qrLinkCopied ? (
-                    <Check className="w-3.5 h-3.5 shrink-0" />
-                  ) : (
-                    <Copy className="w-3.5 h-3.5 shrink-0" />
-                  )}
-                  <span>{qrLinkCopied ? 'Đã chép' : 'Link'}</span>
-                </button>
-              )}
+            {/* Bottom 2 Side-by-Side Buttons: Direct Download Link + Close */}
+            <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
+              <a
+                href={APK_DOWNLOAD_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex-1 rounded-xl border border-sky-200/55 text-white font-bold flex items-center justify-center gap-1 active:scale-[0.98] transition-transform whitespace-nowrap"
+                style={{
+                  height: isMicro ? 34 : isLarge ? 42 : 38,
+                  fontSize: isMicro ? 10 : isLarge ? 12 : 11,
+                  background: 'linear-gradient(135deg, #2563eb 0%, #0ea5e9 55%, #00f5d4 100%)',
+                  boxShadow: '0 0 14px rgba(14, 165, 233, 0.5)',
+                }}
+              >
+                <Download className="w-3.5 h-3.5 shrink-0" />
+                <span>Tải trực tiếp</span>
+              </a>
               <button
                 type="button"
                 onClick={closePopup}
-                className="flex-1 rounded-xl bg-zinc-800/95 border border-white/15 text-white font-semibold cursor-pointer hover:bg-zinc-700 active:scale-[0.98]"
-                style={{ height: isMicro ? 34 : isLarge ? 42 : 38, fontSize: isMicro ? 11 : 12.5 }}
+                className="flex-1 rounded-xl bg-white/10 border border-white/20 text-white font-semibold cursor-pointer hover:bg-white/15 active:scale-[0.98]"
+                style={{ height: isMicro ? 34 : isLarge ? 42 : 38, fontSize: isMicro ? 10.5 : isLarge ? 12.5 : 11.5 }}
               >
                 Đóng
               </button>

@@ -15640,6 +15640,26 @@ var Disc3 = createLucideIcon("disc-3", [
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var Download = createLucideIcon("download", [
+	["path", {
+		d: "M12 15V3",
+		key: "m9g1x1"
+	}],
+	["path", {
+		d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4",
+		key: "ih7n3h"
+	}],
+	["path", {
+		d: "m7 10 5 5 5-5",
+		key: "brsn70"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var Headphones = createLucideIcon("headphones", [["path", {
 	d: "M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3",
 	key: "1xhozi"
@@ -15839,74 +15859,6 @@ var Plus = createLucideIcon("plus", [["path", {
 	d: "M12 5v14",
 	key: "s699le"
 }]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var QrCode = createLucideIcon("qr-code", [
-	["rect", {
-		width: "5",
-		height: "5",
-		x: "3",
-		y: "3",
-		rx: "1",
-		key: "1tu5fj"
-	}],
-	["rect", {
-		width: "5",
-		height: "5",
-		x: "16",
-		y: "3",
-		rx: "1",
-		key: "1v8r4q"
-	}],
-	["rect", {
-		width: "5",
-		height: "5",
-		x: "3",
-		y: "16",
-		rx: "1",
-		key: "1x03jg"
-	}],
-	["path", {
-		d: "M21 16h-3a2 2 0 0 0-2 2v3",
-		key: "177gqh"
-	}],
-	["path", {
-		d: "M21 21v.01",
-		key: "ents32"
-	}],
-	["path", {
-		d: "M12 7v3a2 2 0 0 1-2 2H7",
-		key: "8crl2c"
-	}],
-	["path", {
-		d: "M3 12h.01",
-		key: "nlz23k"
-	}],
-	["path", {
-		d: "M12 3h.01",
-		key: "n36tog"
-	}],
-	["path", {
-		d: "M12 16v.01",
-		key: "133mhm"
-	}],
-	["path", {
-		d: "M16 12h1",
-		key: "1slzba"
-	}],
-	["path", {
-		d: "M21 12v.01",
-		key: "1lwtk9"
-	}],
-	["path", {
-		d: "M12 21v-1",
-		key: "1880an"
-	}]
-]);
 /**
 * @license lucide-react v0.546.0 - ISC
 *
@@ -19493,6 +19445,7 @@ var PWAInstallButton = ({ compact = false, height = 44, fontSize = 12 }) => {
 	})] });
 };
 // src/components/WatchMenuView.tsx
+var APK_DOWNLOAD_URL = "https://github.com/vnthanyeu/watchplus/releases/latest/download/1chai65-watch-universal.apk";
 var SLEEP_OPTIONS = [
 	{
 		value: 0,
@@ -19549,12 +19502,11 @@ var SPEED_OPTIONS = [
 		label: "1.25x"
 	}
 ];
-var WatchMenuView = ({ waveTheme, bgEffect, accentColor, isShuffle, repeatMode, offlineMode, volume, eqPreset, playbackRate, sleepTimerMinutes, sleepRemainingSec, wakeLockEnabled, wakeLockSupported, myRoomCode, activeRoomId, isRoomActive, isHost, isPeerConnected, qrPeerId, qrShareUrl, qrStatus, qrErrorMsg, qrLastReceived, onChangeTheme, onChangeBgEffect, onChangeAccent, onToggleShuffle, onCycleRepeat, onToggleWakeLock, onChangeVolume, onChangeEq, onChangeSpeed, onSetSleepTimer, onOpenListenRoom, onCopyRoomCode, onJoinRoom, onLeaveRoom, onOpenQrSync, onRegenerateQr, onToast }) => {
+var WatchMenuView = ({ waveTheme, bgEffect, accentColor, isShuffle, repeatMode, offlineMode, volume, eqPreset, playbackRate, sleepTimerMinutes, sleepRemainingSec, wakeLockEnabled, wakeLockSupported, myRoomCode, activeRoomId, isRoomActive, isHost, isPeerConnected, onChangeTheme, onChangeBgEffect, onChangeAccent, onToggleShuffle, onCycleRepeat, onToggleWakeLock, onChangeVolume, onChangeEq, onChangeSpeed, onSetSleepTimer, onOpenListenRoom, onCopyRoomCode, onJoinRoom, onLeaveRoom }) => {
 	const m = useWatchMetrics();
 	const [activePopup, setActivePopup] = import_react$1.useState("none");
 	const [roomInput, setRoomInput] = import_react$1.useState("");
 	const [copied, setCopied] = import_react$1.useState(false);
-	const [qrLinkCopied, setQrLinkCopied] = import_react$1.useState(false);
 	const lastNonZeroVolRef = import_react$1.useRef(volume > 0 ? volume : 80);
 	const isMicro = m.tier === "micro";
 	const isLarge = m.tier === "large";
@@ -19574,21 +19526,8 @@ var WatchMenuView = ({ waveTheme, bgEffect, accentColor, isShuffle, repeatMode, 
 		onOpenListenRoom();
 		setActivePopup("listen");
 	};
-	const handleOpenQr = () => {
-		onOpenQrSync();
-		setActivePopup("qr");
-	};
-	const handleCopyQrLink = async () => {
-		if (!qrShareUrl) return;
-		try {
-			if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(qrShareUrl);
-			else throw new Error("no clipboard");
-			setQrLinkCopied(true);
-			onToast("Đã sao chép link đồng bộ QR");
-			setTimeout(() => setQrLinkCopied(false), 1800);
-		} catch {
-			onToast("Không sao chép được link");
-		}
+	const handleOpenApk = () => {
+		setActivePopup("apk");
 	};
 	const handleCopy = async () => {
 		if (await onCopyRoomCode()) {
@@ -19689,7 +19628,7 @@ var WatchMenuView = ({ waveTheme, bgEffect, accentColor, isShuffle, repeatMode, 
 							}),
 							/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 								type: "button",
-								onClick: handleOpenQr,
+								onClick: handleOpenApk,
 								className: "w-full rounded-full px-2 border border-sky-200/50 text-white font-bold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap truncate active:scale-[0.97] transition-transform",
 								style: {
 									height: btnH,
@@ -19697,7 +19636,7 @@ var WatchMenuView = ({ waveTheme, bgEffect, accentColor, isShuffle, repeatMode, 
 									background: "linear-gradient(135deg, #2563eb 0%, #0ea5e9 52%, #00f5d4 100%)",
 									boxShadow: "0 0 14px rgba(14, 165, 233, 0.44)"
 								},
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx(QrCode, {
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx(Download, {
 									className: "shrink-0",
 									style: {
 										width: isMicro ? 12.5 : 14.5,
@@ -19705,7 +19644,7 @@ var WatchMenuView = ({ waveTheme, bgEffect, accentColor, isShuffle, repeatMode, 
 									}
 								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 									className: "truncate",
-									children: "Đồng bộ QR"
+									children: "Tải APK"
 								})]
 							})
 						]
@@ -20333,12 +20272,12 @@ var WatchMenuView = ({ waveTheme, bgEffect, accentColor, isShuffle, repeatMode, 
 				]
 			})
 		}),
-		activePopup === "qr" && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-			className: "absolute inset-0 z-[100] bg-black/82 backdrop-blur-sm flex items-center justify-center p-2",
+		activePopup === "apk" && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+			className: "absolute inset-0 z-[100] bg-black/92 backdrop-blur-xl flex items-center justify-center p-2",
 			"data-no-swipe": "true",
 			onClick: closePopup,
 			children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "w-full max-w-[330px] max-h-[92%] watch-scroll rounded-2xl glass-surface text-left",
+				className: "w-full max-w-[330px] max-h-[92%] watch-scroll rounded-2xl bg-zinc-950/92 backdrop-blur-2xl border border-white/15 shadow-[0_12px_40px_rgba(0,0,0,0.85)] text-left",
 				style: {
 					padding: popupPad,
 					display: "flex",
@@ -20352,18 +20291,18 @@ var WatchMenuView = ({ waveTheme, bgEffect, accentColor, isShuffle, repeatMode, 
 						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 							className: "flex items-center gap-1.5 text-white font-bold leading-none",
 							style: { fontSize: isMicro ? 12 : isLarge ? 15 : 13.5 },
-							children: [/* @__PURE__ */ import_jsx_runtime.jsx(QrCode, {
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(Download, {
 								className: "text-sky-400 shrink-0",
 								style: {
 									width: isMicro ? 14 : 16,
 									height: isMicro ? 14 : 16
 								}
-							}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Đồng bộ QR" })]
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Tải APK" })]
 						}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 							type: "button",
 							onClick: closePopup,
 							"aria-label": "Đóng",
-							className: "rounded-lg bg-zinc-800/90 text-zinc-300 flex items-center justify-center shrink-0 cursor-pointer hover:text-white active:scale-95",
+							className: "rounded-lg bg-zinc-800/95 text-zinc-300 flex items-center justify-center shrink-0 cursor-pointer hover:text-white active:scale-95",
 							style: {
 								width: isMicro ? 24 : 28,
 								height: isMicro ? 24 : 28
@@ -20375,74 +20314,55 @@ var WatchMenuView = ({ waveTheme, bgEffect, accentColor, isShuffle, repeatMode, 
 						})]
 					}),
 					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "flex flex-col items-center justify-center gap-1.5",
+						className: "flex flex-col items-center justify-center gap-2",
 						children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-							className: "rounded-xl bg-white flex items-center justify-center shadow-lg",
+							className: "rounded-2xl bg-white flex items-center justify-center shadow-[0_0_24px_rgba(14,165,233,0.3)]",
 							style: {
-								padding: isMicro ? 6 : 8,
-								width: qrSize + (isMicro ? 12 : 16),
-								height: qrSize + (isMicro ? 12 : 16)
+								padding: isMicro ? 7 : 10,
+								width: qrSize + (isMicro ? 14 : 20),
+								height: qrSize + (isMicro ? 14 : 20)
 							},
-							children: qrStatus === "error" ? /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "text-center text-zinc-800 px-1 space-y-1.5",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-									className: "text-[10.5px] font-semibold leading-tight",
-									children: qrErrorMsg || "Lỗi WebRTC"
-								}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-									type: "button",
-									onClick: onRegenerateQr,
-									className: "px-2.5 py-1 rounded-lg bg-sky-600 text-white text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer",
-									children: [/* @__PURE__ */ import_jsx_runtime.jsx(RefreshCw, { className: "w-3 h-3" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Tạo lại" })]
-								})]
-							}) : qrShareUrl && qrStatus !== "initializing" ? /* @__PURE__ */ import_jsx_runtime.jsx(QRCodeSVG, {
-								value: qrShareUrl,
+							children: /* @__PURE__ */ import_jsx_runtime.jsx(QRCodeSVG, {
+								value: APK_DOWNLOAD_URL,
 								size: qrSize,
 								level: "M",
 								bgColor: "#ffffff",
 								fgColor: "#000000"
-							}) : /* @__PURE__ */ import_jsx_runtime.jsx(LoaderCircle, { className: "w-7 h-7 text-sky-600 animate-spin" })
+							})
 						}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "text-center space-y-0.5 max-w-full",
-							children: [
-								/* @__PURE__ */ import_jsx_runtime.jsxs("p", {
-									className: `font-semibold leading-tight flex items-center justify-center gap-1 ${qrStatus === "connected" || qrStatus === "receiving" ? "text-emerald-300" : qrStatus === "error" ? "text-red-300" : "text-sky-200"}`,
-									style: { fontSize: isMicro ? 9.5 : 10.5 },
-									children: [(qrStatus === "connected" || qrStatus === "receiving") && /* @__PURE__ */ import_jsx_runtime.jsx("span", { className: "w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-										className: "truncate",
-										children: qrStatus === "initializing" ? "Đang tạo mã QR..." : qrStatus === "ready" ? "Quét camera để bắn nhạc" : qrStatus === "connected" ? "Đã kết nối điện thoại" : qrStatus === "receiving" ? "Đang nhận nhạc..." : qrErrorMsg || "Lỗi kết nối"
-									})]
-								}),
-								qrPeerId && /* @__PURE__ */ import_jsx_runtime.jsxs("p", {
-									className: "font-mono-num text-zinc-400 truncate",
-									style: { fontSize: isMicro ? 8.5 : 9.5 },
-									children: ["ID: ", qrPeerId]
-								}),
-								qrLastReceived && /* @__PURE__ */ import_jsx_runtime.jsxs("p", {
-									className: "text-emerald-300/90 truncate max-w-[220px] mx-auto",
-									style: { fontSize: isMicro ? 8.5 : 9.5 },
-									children: ["Vừa nhận: ", qrLastReceived]
-								})
-							]
+							className: "text-center space-y-1.5 max-w-full px-1",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "text-zinc-200 font-medium leading-snug",
+								style: { fontSize: isMicro ? 9.5 : isLarge ? 11.5 : 10.5 },
+								children: "Quét mã để tải bản cập nhật mới nhất"
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+								className: "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-semibold border border-cyan-300/45 bg-sky-500/20 text-cyan-200 shadow-[0_0_12px_rgba(0,245,212,0.28)] whitespace-nowrap",
+								style: { fontSize: isMicro ? 9 : 10 },
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { className: "w-1.5 h-1.5 rounded-full bg-[#00f5d4] shadow-[0_0_6px_#00f5d4] animate-pulse shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Phiên bản mới nhất · Android" })]
+							})]
 						})]
 					}),
 					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "flex items-center gap-1.5 shrink-0",
-						children: [qrShareUrl && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-							type: "button",
-							onClick: handleCopyQrLink,
-							className: `rounded-xl px-2.5 border font-semibold inline-flex items-center gap-1 cursor-pointer active:scale-[0.98] shrink-0 ${qrLinkCopied ? "bg-emerald-500/20 border-emerald-400 text-emerald-300" : "bg-sky-500/15 border-sky-400/40 text-sky-200"}`,
+						className: "flex items-center gap-1.5 shrink-0 pt-0.5",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("a", {
+							href: APK_DOWNLOAD_URL,
+							target: "_blank",
+							rel: "noopener noreferrer",
+							className: "flex-1 rounded-xl border border-sky-200/55 text-white font-bold flex items-center justify-center gap-1 active:scale-[0.98] transition-transform whitespace-nowrap",
 							style: {
 								height: isMicro ? 34 : isLarge ? 42 : 38,
-								fontSize: isMicro ? 10 : 11
+								fontSize: isMicro ? 10 : isLarge ? 12 : 11,
+								background: "linear-gradient(135deg, #2563eb 0%, #0ea5e9 55%, #00f5d4 100%)",
+								boxShadow: "0 0 14px rgba(14, 165, 233, 0.5)"
 							},
-							children: [qrLinkCopied ? /* @__PURE__ */ import_jsx_runtime.jsx(Check, { className: "w-3.5 h-3.5 shrink-0" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Copy, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: qrLinkCopied ? "Đã chép" : "Link" })]
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(Download, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Tải trực tiếp" })]
 						}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 							type: "button",
 							onClick: closePopup,
-							className: "flex-1 rounded-xl bg-zinc-800/95 border border-white/15 text-white font-semibold cursor-pointer hover:bg-zinc-700 active:scale-[0.98]",
+							className: "flex-1 rounded-xl bg-white/10 border border-white/20 text-white font-semibold cursor-pointer hover:bg-white/15 active:scale-[0.98]",
 							style: {
 								height: isMicro ? 34 : isLarge ? 42 : 38,
-								fontSize: isMicro ? 11 : 12.5
+								fontSize: isMicro ? 10.5 : isLarge ? 12.5 : 11.5
 							},
 							children: "Đóng"
 						})]
@@ -24518,6 +24438,8 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     --animate-spin: spin 1s linear infinite;
     --animate-pulse: pulse 2s cubic-bezier(.4, 0, .6, 1) infinite;
     --blur-sm: 8px;
+    --blur-xl: 24px;
+    --blur-2xl: 40px;
     --default-transition-duration: .15s;
     --default-transition-timing-function: cubic-bezier(.4, 0, .2, 1);
     --default-font-family: var(--font-sans);
@@ -25695,6 +25617,16 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     border-color: var(--color-cyan-300);
   }
 
+  .border-cyan-300\/45 {
+    border-color: #53eafd73;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .border-cyan-300\/45 {
+      border-color: color-mix(in oklab, var(--color-cyan-300) 45%, transparent);
+    }
+  }
+
   .border-cyan-400 {
     border-color: var(--color-cyan-400);
   }
@@ -25791,6 +25723,10 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     }
   }
 
+  .border-red-300 {
+    border-color: var(--color-red-300);
+  }
+
   .border-red-300\/60 {
     border-color: #ffa3a399;
   }
@@ -25850,6 +25786,16 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
   @supports (color: color-mix(in lab, red, red)) {
     .border-sky-200\/50 {
       border-color: color-mix(in oklab, var(--color-sky-200) 50%, transparent);
+    }
+  }
+
+  .border-sky-200\/55 {
+    border-color: #b8e6fe8c;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .border-sky-200\/55 {
+      border-color: color-mix(in oklab, var(--color-sky-200) 55%, transparent);
     }
   }
 
@@ -26091,6 +26037,16 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     }
   }
 
+  .bg-black\/92 {
+    background-color: #000000eb;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .bg-black\/92 {
+      background-color: color-mix(in oklab, var(--color-black) 92%, transparent);
+    }
+  }
+
   .bg-black\/95 {
     background-color: #000000f2;
   }
@@ -26251,6 +26207,16 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     }
   }
 
+  .bg-sky-500\/20 {
+    background-color: #00a5ef33;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .bg-sky-500\/20 {
+      background-color: color-mix(in oklab, var(--color-sky-500) 20%, transparent);
+    }
+  }
+
   .bg-sky-600 {
     background-color: var(--color-sky-600);
   }
@@ -26400,6 +26366,16 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
   @supports (color: color-mix(in lab, red, red)) {
     .bg-zinc-950\/90 {
       background-color: color-mix(in oklab, var(--color-zinc-950) 90%, transparent);
+    }
+  }
+
+  .bg-zinc-950\/92 {
+    background-color: #09090beb;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .bg-zinc-950\/92 {
+      background-color: color-mix(in oklab, var(--color-zinc-950) 92%, transparent);
     }
   }
 
@@ -26817,6 +26793,10 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     color: var(--color-black);
   }
 
+  .text-cyan-200 {
+    color: var(--color-cyan-200);
+  }
+
   .text-cyan-300 {
     color: var(--color-cyan-300);
   }
@@ -26979,6 +26959,11 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     opacity: 1;
   }
 
+  .shadow-\[0_0_6px_\#00f5d4\] {
+    --tw-shadow: 0 0 6px var(--tw-shadow-color, #00f5d4);
+    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+  }
+
   .shadow-\[0_0_6px_\#10b981\] {
     --tw-shadow: 0 0 6px var(--tw-shadow-color, #10b981);
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
@@ -27024,6 +27009,11 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
   }
 
+  .shadow-\[0_0_12px_rgba\(0\,245\,212\,0\.28\)\] {
+    --tw-shadow: 0 0 12px var(--tw-shadow-color, #00f5d447);
+    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+  }
+
   .shadow-\[0_0_12px_rgba\(0\,245\,212\,0\.45\)\] {
     --tw-shadow: 0 0 12px var(--tw-shadow-color, #00f5d473);
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
@@ -27061,6 +27051,16 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
 
   .shadow-\[0_0_16px_rgba\(255\,46\,136\,0\.42\)\] {
     --tw-shadow: 0 0 16px var(--tw-shadow-color, #ff2e886b);
+    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+  }
+
+  .shadow-\[0_0_24px_rgba\(14\,165\,233\,0\.3\)\] {
+    --tw-shadow: 0 0 24px var(--tw-shadow-color, #0ea5e94d);
+    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+  }
+
+  .shadow-\[0_12px_40px_rgba\(0\,0\,0\,0\.85\)\] {
+    --tw-shadow: 0 12px 40px var(--tw-shadow-color, #000000d9);
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
   }
 
@@ -27116,8 +27116,20 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     filter: var(--tw-blur, ) var(--tw-brightness, ) var(--tw-contrast, ) var(--tw-grayscale, ) var(--tw-hue-rotate, ) var(--tw-invert, ) var(--tw-saturate, ) var(--tw-sepia, ) var(--tw-drop-shadow, );
   }
 
+  .backdrop-blur-2xl {
+    --tw-backdrop-blur: blur(var(--blur-2xl));
+    -webkit-backdrop-filter: var(--tw-backdrop-blur, ) var(--tw-backdrop-brightness, ) var(--tw-backdrop-contrast, ) var(--tw-backdrop-grayscale, ) var(--tw-backdrop-hue-rotate, ) var(--tw-backdrop-invert, ) var(--tw-backdrop-opacity, ) var(--tw-backdrop-saturate, ) var(--tw-backdrop-sepia, );
+    backdrop-filter: var(--tw-backdrop-blur, ) var(--tw-backdrop-brightness, ) var(--tw-backdrop-contrast, ) var(--tw-backdrop-grayscale, ) var(--tw-backdrop-hue-rotate, ) var(--tw-backdrop-invert, ) var(--tw-backdrop-opacity, ) var(--tw-backdrop-saturate, ) var(--tw-backdrop-sepia, );
+  }
+
   .backdrop-blur-sm {
     --tw-backdrop-blur: blur(var(--blur-sm));
+    -webkit-backdrop-filter: var(--tw-backdrop-blur, ) var(--tw-backdrop-brightness, ) var(--tw-backdrop-contrast, ) var(--tw-backdrop-grayscale, ) var(--tw-backdrop-hue-rotate, ) var(--tw-backdrop-invert, ) var(--tw-backdrop-opacity, ) var(--tw-backdrop-saturate, ) var(--tw-backdrop-sepia, );
+    backdrop-filter: var(--tw-backdrop-blur, ) var(--tw-backdrop-brightness, ) var(--tw-backdrop-contrast, ) var(--tw-backdrop-grayscale, ) var(--tw-backdrop-hue-rotate, ) var(--tw-backdrop-invert, ) var(--tw-backdrop-opacity, ) var(--tw-backdrop-saturate, ) var(--tw-backdrop-sepia, );
+  }
+
+  .backdrop-blur-xl {
+    --tw-backdrop-blur: blur(var(--blur-xl));
     -webkit-backdrop-filter: var(--tw-backdrop-blur, ) var(--tw-backdrop-brightness, ) var(--tw-backdrop-contrast, ) var(--tw-backdrop-grayscale, ) var(--tw-backdrop-hue-rotate, ) var(--tw-backdrop-invert, ) var(--tw-backdrop-opacity, ) var(--tw-backdrop-saturate, ) var(--tw-backdrop-sepia, );
     backdrop-filter: var(--tw-backdrop-blur, ) var(--tw-backdrop-brightness, ) var(--tw-backdrop-contrast, ) var(--tw-backdrop-grayscale, ) var(--tw-backdrop-hue-rotate, ) var(--tw-backdrop-invert, ) var(--tw-backdrop-opacity, ) var(--tw-backdrop-saturate, ) var(--tw-backdrop-sepia, );
   }
