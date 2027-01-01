@@ -112,7 +112,7 @@ jobs:
                 w="${size%x*}"
                 h="${size#*x}"
                 min_dim=$(( w < h ? w : h ))
-                logo_sz=$(( min_dim * 42 / 100 ))
+                logo_sz=$(( min_dim * 56 / 100 ))
                 convert -size "${w}x${h}" xc:"#000000" \( public/pwa-512x512.png -resize "${logo_sz}x${logo_sz}" \) -gravity center -composite -flatten -alpha off -strip "PNG24:${sp}"
               fi
             done
