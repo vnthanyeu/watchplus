@@ -112,8 +112,10 @@ jobs:
                 w="${size%x*}"
                 h="${size#*x}"
                 min_dim=$(( w < h ? w : h ))
-                logo_sz=$(( min_dim * 56 / 100 ))
-                convert -size "${w}x${h}" xc:"#000000" \( public/pwa-512x512.png -resize "${logo_sz}x${logo_sz}" \) -gravity center -composite -flatten -alpha off -strip "PNG24:${sp}"
+                logo_sz=$(( min_dim * 68 / 100 ))
+                splash_src="public/splash-logo.png"
+                [ -f "$splash_src" ] || splash_src="public/pwa-512x512.png"
+                convert -size "${w}x${h}" xc:"#000000" \( "$splash_src" -resize "${logo_sz}x${logo_sz}" \) -gravity center -composite -flatten -alpha off -strip "PNG24:${sp}"
               fi
             done
           fi
