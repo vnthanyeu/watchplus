@@ -160,8 +160,18 @@ const WatchShellInner: React.FC<{
     { id: 'menu', label: 'Thêm', icon: SlidersHorizontal },
   ];
 
-  const headerPadTop = m.round ? 12 : m.tier === 'micro' ? 4 : m.tier === 'large' ? 10 : 7;
-  const dockPadBottom = m.round ? 12 : m.tier === 'micro' ? 2 : 6;
+  const headerPadTop = m.round
+    ? Math.max(14, Math.round(m.height * 0.048))
+    : m.tier === 'micro'
+      ? 4
+      : m.tier === 'large'
+        ? 10
+        : 7;
+  const dockPadBottom = m.round
+    ? Math.max(14, Math.round(m.height * 0.042))
+    : m.tier === 'micro'
+      ? 2
+      : 6;
 
   return (
     <div
@@ -176,9 +186,9 @@ const WatchShellInner: React.FC<{
         }`}
         style={{
           paddingTop: headerPadTop,
-          paddingBottom: m.tier === 'micro' ? 2 : 4,
-          paddingLeft: m.round ? 40 : m.padX,
-          paddingRight: m.round ? 40 : m.padX,
+          paddingBottom: m.round ? 2 : m.tier === 'micro' ? 2 : 4,
+          paddingLeft: m.round ? m.roundHeaderPadX : m.padX,
+          paddingRight: m.round ? m.roundHeaderPadX : m.padX,
         }}
       >
         {m.showHeaderBrand && (
@@ -197,6 +207,13 @@ const WatchShellInner: React.FC<{
                 {m.tier === 'micro' ? 'Nghe chung' : 'Đang nghe chung'}
               </span>
             </button>
+          ) : m.round ? (
+            <span
+              className="font-bold tracking-tight text-white/85 whitespace-nowrap shrink-0"
+              style={{ fontSize: 10.5 }}
+            >
+              1chai65
+            </span>
           ) : (
             <span
               className="font-bold tracking-tight text-white/90 whitespace-nowrap truncate"
@@ -257,10 +274,11 @@ const WatchShellInner: React.FC<{
       {/* Toast Notification inside watch viewport */}
       {toast && (
         <div
-          className="pointer-events-none absolute left-1/2 z-50 max-w-[88%] px-3 py-1.5 rounded-xl bg-zinc-900/95 border border-[#ff2e88]/70 text-white font-medium text-center shadow-lg animate-toast-pop truncate"
+          className="pointer-events-none absolute left-1/2 z-50 px-3 py-1.5 rounded-full bg-zinc-900/95 border border-[#ff2e88]/70 text-white font-medium text-center shadow-lg animate-toast-pop truncate"
           style={{
-            bottom: m.dockHeight + dockPadBottom + 8,
-            fontSize: m.tier === 'micro' ? 10 : 11,
+            maxWidth: m.round ? '76%' : '88%',
+            bottom: m.dockHeight + dockPadBottom + (m.round ? 10 : 8),
+            fontSize: m.round ? 10 : m.tier === 'micro' ? 10 : 11,
           }}
         >
           {toast}
@@ -275,7 +293,10 @@ const WatchShellInner: React.FC<{
           onClick={() => setConfirmLeaveRoom(false)}
         >
           <div
-            className="w-full max-w-[270px] rounded-2xl glass-surface border border-white/15 p-3.5 text-center space-y-2.5"
+            className={`w-full glass-surface border border-white/15 p-3.5 text-center space-y-2.5 ${
+              m.round ? 'rounded-[28px]' : 'rounded-2xl'
+            }`}
+            style={{ maxWidth: m.round ? m.roundModalMaxW : 270 }}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mx-auto w-9 h-9 rounded-full bg-gradient-to-br from-red-500/25 to-orange-500/25 border border-red-400/50 flex items-center justify-center">
@@ -326,9 +347,9 @@ const WatchShellInner: React.FC<{
         aria-label="Điều hướng đồng hồ"
         className="grid grid-cols-4 items-center shrink-0 glass-dock"
         style={{
-          paddingLeft: m.round ? Math.max(36, Math.round(m.width * 0.11)) : m.tier === 'micro' ? 4 : 8,
-          paddingRight: m.round ? Math.max(36, Math.round(m.width * 0.11)) : m.tier === 'micro' ? 4 : 8,
-          paddingTop: m.tier === 'micro' ? 3 : 5,
+          paddingLeft: m.round ? m.roundDockPadX : m.tier === 'micro' ? 4 : 8,
+          paddingRight: m.round ? m.roundDockPadX : m.tier === 'micro' ? 4 : 8,
+          paddingTop: m.round ? 3 : m.tier === 'micro' ? 3 : 5,
           paddingBottom: m.round
             ? dockPadBottom
             : `max(${dockPadBottom}px, env(safe-area-inset-bottom))`,

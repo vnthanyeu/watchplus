@@ -98,7 +98,7 @@ export const WatchPlayerView: React.FC<WatchPlayerViewProps> = ({
     const measure = () => {
       const side = Math.min(el.clientWidth, el.clientHeight);
       if (side > 0) {
-        const clamped = Math.max(56, Math.min(Math.floor(side) - 4, 280));
+        const clamped = Math.max(56, Math.min(Math.floor(side) - (m.round ? 14 : 4), 280));
         setVizSize(clamped);
       }
     };
@@ -106,7 +106,7 @@ export const WatchPlayerView: React.FC<WatchPlayerViewProps> = ({
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [m.width, m.height]);
+  }, [m.width, m.height, m.round]);
 
   const handleSeekPointer = (e: React.PointerEvent<HTMLDivElement>) => {
     e.stopPropagation();
@@ -127,16 +127,20 @@ export const WatchPlayerView: React.FC<WatchPlayerViewProps> = ({
   const iconPlaySize = Math.round(m.playBtn * 0.44);
   const iconSkipSize = Math.round(m.skipBtn * 0.44);
   const iconModeSize = Math.round(m.modeBtn * 0.44);
-  const ctrlGap = m.tier === 'micro' ? 4 : m.tier === 'large' ? 12 : 7;
+  const ctrlGap = m.round ? 4 : m.tier === 'micro' ? 4 : m.tier === 'large' ? 12 : 7;
+  const ringRadius = Math.max(24, Math.floor(vizSize / 2) + 5);
+  const ringBox = (ringRadius + 4) * 2;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const clampedRatio = Math.max(0, Math.min(1, progressRatio));
 
   return (
     <div
       className="relative flex flex-col items-center justify-between h-full w-full select-none overflow-hidden"
       style={{
-        paddingLeft: m.padX,
-        paddingRight: m.padX,
-        paddingTop: m.tier === 'micro' ? 2 : 4,
-        paddingBottom: m.tier === 'micro' ? 3 : 6,
+        paddingLeft: m.round ? m.roundContentPadX : m.padX,
+        paddingRight: m.round ? m.roundContentPadX : m.padX,
+        paddingTop: m.round ? 2 : m.tier === 'micro' ? 2 : 4,
+        paddingBottom: m.round ? 2 : m.tier === 'micro' ? 3 : 6,
       }}
     >
       {/* Ultra-lightweight ambient background effect layer */}
@@ -147,6 +151,42 @@ export const WatchPlayerView: React.FC<WatchPlayerViewProps> = ({
         ref={vizSlotRef}
         className="relative z-10 flex items-center justify-center flex-1 min-h-0 w-full overflow-hidden"
       >
+        {m.round && (
+          <svg
+            aria-hidden="true"
+            width={ringBox}
+            height={ringBox}
+            viewBox={`0 0 ${ringBox} ${ringBox}`}
+            className="pointer-events-none absolute -rotate-90"
+          >
+            <circle
+              cx={ringBox / 2}
+              cy={ringBox / 2}
+              r={ringRadius}
+              fill="none"
+              stroke="rgba(255,255,255,0.12)"
+              strokeWidth={3}
+            />
+            <circle
+              cx={ringBox / 2}
+              cy={ringBox / 2}
+              r={ringRadius}
+              fill="none"
+              stroke={waveTheme === 'white' ? '#ffffff' : accent.hex}
+              strokeWidth={3}
+              strokeLinecap="round"
+              strokeDasharray={ringCircumference}
+              strokeDashoffset={ringCircumference * (1 - clampedRatio)}
+              style={{
+                filter:
+                  waveTheme === 'white'
+                    ? 'drop-shadow(0 0 4px rgba(255,255,255,0.4))'
+                    : `drop-shadow(0 0 6px ${accent.glow})`,
+                transition: 'stroke-dashoffset 180ms linear',
+              }}
+            />
+          </svg>
+        )}
         <VinylVisualizer
           isPlaying={isPlaying}
           isSC={Boolean(currentSong?.isSC)}
@@ -160,7 +200,10 @@ export const WatchPlayerView: React.FC<WatchPlayerViewProps> = ({
       </div>
 
       {/* Track Title + Artist */}
-      <div className="relative z-10 w-full text-center px-1 shrink-0">
+      <div
+        className="relative z-10 w-full text-center shrink-0"
+        style={{ paddingLeft: m.round ? 14 : 4, paddingRight: m.round ? 14 : 4 }}
+      >
         <div
           ref={titleWrapRef}
           className="w-full overflow-hidden whitespace-nowrap"
@@ -188,7 +231,11 @@ export const WatchPlayerView: React.FC<WatchPlayerViewProps> = ({
       {/* Touch Seek Bar */}
       <div
         className="relative z-10 w-full shrink-0"
-        style={{ marginTop: m.tier === 'micro' ? 2 : m.tier === 'large' ? 10 : 6 }}
+        style={{
+          marginTop: m.round ? 2 : m.tier === 'micro' ? 2 : m.tier === 'large' ? 10 : 6,
+          paddingLeft: m.round ? Math.max(8, m.roundSeekPadX - m.roundContentPadX) : 0,
+          paddingRight: m.round ? Math.max(8, m.roundSeekPadX - m.roundContentPadX) : 0,
+        }}
         data-no-swipe="true"
       >
         <div
@@ -240,11 +287,11 @@ export const WatchPlayerView: React.FC<WatchPlayerViewProps> = ({
         className="relative z-10 flex items-center justify-center rounded-full glass-capsule shrink-0 max-w-full"
         style={{
           gap: ctrlGap,
-          marginTop: m.tier === 'micro' ? 2 : m.tier === 'large' ? 8 : 4,
-          paddingLeft: m.tier === 'micro' ? 6 : m.tier === 'large' ? 12 : 8,
-          paddingRight: m.tier === 'micro' ? 6 : m.tier === 'large' ? 12 : 8,
-          paddingTop: m.tier === 'micro' ? 3 : 5,
-          paddingBottom: m.tier === 'micro' ? 3 : 5,
+          marginTop: m.round ? 2 : m.tier === 'micro' ? 2 : m.tier === 'large' ? 8 : 4,
+          paddingLeft: m.round ? 6 : m.tier === 'micro' ? 6 : m.tier === 'large' ? 12 : 8,
+          paddingRight: m.round ? 6 : m.tier === 'micro' ? 6 : m.tier === 'large' ? 12 : 8,
+          paddingTop: m.round ? 3 : m.tier === 'micro' ? 3 : 5,
+          paddingBottom: m.round ? 3 : m.tier === 'micro' ? 3 : 5,
         }}
       >
         <button

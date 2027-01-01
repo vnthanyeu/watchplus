@@ -166,9 +166,10 @@ export const WatchPlaylistView: React.FC<WatchPlaylistViewProps> = ({
     );
   }, [favSet, songs]);
 
-  const ctrlH = m.tier === 'micro' ? 28 : m.tier === 'large' ? 34 : 31;
-  const thumbSize = m.tier === 'micro' ? 24 : m.tier === 'large' ? 32 : 28;
+  const ctrlH = m.round ? 28 : m.tier === 'micro' ? 28 : m.tier === 'large' ? 34 : 31;
+  const thumbSize = m.round ? 24 : m.tier === 'micro' ? 24 : m.tier === 'large' ? 32 : 28;
   const isMicro = m.tier === 'micro';
+  const compactTopBar = isMicro || m.round;
 
   return (
     <div
@@ -177,7 +178,18 @@ export const WatchPlaylistView: React.FC<WatchPlaylistViewProps> = ({
       data-no-swipe="true"
     >
       {/* Top Toolbar: Rounded search bar + 2 quick filter buttons (Tất cả / Yêu thích ♥) */}
-      <div className="flex items-center gap-1 pb-1.5 shrink-0">
+      <div
+        className="flex items-center gap-1 pb-1.5 shrink-0"
+        style={
+          m.round
+            ? {
+                paddingLeft: Math.max(4, Math.round(m.roundHeaderPadX - m.padX) - 10),
+                paddingRight: Math.max(4, Math.round(m.roundHeaderPadX - m.padX) - 10),
+                paddingTop: 2,
+              }
+            : undefined
+        }
+      >
         <div className="relative flex items-center flex-1 min-w-0">
           <Search
             className="absolute left-2 w-3 h-3 text-zinc-400 pointer-events-none"
@@ -250,9 +262,9 @@ export const WatchPlaylistView: React.FC<WatchPlaylistViewProps> = ({
           }}
           aria-label="Lọc bài hát yêu thích"
         >
-          <span className="truncate">{isMicro ? '' : 'Yêu thích'}</span>
+          <span className="truncate">{compactTopBar ? '' : 'Yêu thích'}</span>
           <Heart
-            className={`${isMicro ? 'w-3 h-3' : 'w-2.5 h-2.5'} ${
+            className={`${compactTopBar ? 'w-3 h-3' : 'w-2.5 h-2.5'} ${
               filterMode === 'fav' || favCountInActive > 0
                 ? 'fill-current text-white'
                 : ''
@@ -264,7 +276,15 @@ export const WatchPlaylistView: React.FC<WatchPlaylistViewProps> = ({
       {/* Slim Source Switcher + Count Row */}
       <div
         className="flex items-center justify-between gap-1 pb-1.5 shrink-0"
-        style={{ fontSize: isMicro ? 9 : 10.5 }}
+        style={{
+          fontSize: compactTopBar ? 9.5 : 10.5,
+          ...(m.round
+            ? {
+                paddingLeft: Math.max(4, Math.round((m.roundHeaderPadX - m.padX) * 0.65)),
+                paddingRight: Math.max(4, Math.round((m.roundHeaderPadX - m.padX) * 0.65)),
+              }
+            : undefined),
+        }}
       >
         <div className="flex items-center gap-1 min-w-0">
           <button
@@ -321,7 +341,11 @@ export const WatchPlaylistView: React.FC<WatchPlaylistViewProps> = ({
       </div>
 
       {/* Scrollable Glass Song Cards */}
-      <div className="flex-1 min-h-0 watch-scroll pr-0.5 space-y-1.5 pb-2">
+      <div
+        className={`flex-1 min-h-0 watch-scroll pr-0.5 space-y-1.5 ${
+          m.round ? 'pt-0.5 pb-5' : 'pb-2'
+        }`}
+      >
         {rows.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-center px-3 gap-2">
             {filterMode === 'fav' ? (
@@ -518,15 +542,21 @@ export const WatchPlaylistView: React.FC<WatchPlaylistViewProps> = ({
 
       {/* In-app clear offline confirmation modal */}
       {confirmClear && (
-        <div className="absolute inset-0 z-30 bg-black/90 flex flex-col items-center justify-center p-4 text-center rounded-2xl">
-          <Trash2 className="w-6 h-6 text-red-400 mb-2" />
-          <p className="text-[13px] font-semibold text-white">
-            Xóa {savedTracks.length} bài offline?
-          </p>
-          <p className="text-[11px] text-zinc-400 mt-1 mb-4">
-            Hành động này sẽ xóa nhạc đã lưu trong trình duyệt.
-          </p>
-          <div className="flex items-center gap-2 w-full">
+        <div className="absolute inset-0 z-30 bg-black/90 flex items-center justify-center p-4">
+          <div
+            className={`w-full flex flex-col items-center text-center glass-surface border border-white/15 p-3.5 ${
+              m.round ? 'rounded-[28px]' : 'rounded-2xl'
+            }`}
+            style={{ maxWidth: m.round ? m.roundModalMaxW : 270 }}
+          >
+            <Trash2 className="w-6 h-6 text-red-400 mb-2" />
+            <p className="text-[13px] font-semibold text-white">
+              Xóa {savedTracks.length} bài offline?
+            </p>
+            <p className="text-[11px] text-zinc-400 mt-1 mb-4">
+              Hành động này sẽ xóa nhạc đã lưu trong trình duyệt.
+            </p>
+            <div className="flex items-center gap-2 w-full">
             <button
               type="button"
               onClick={() => setConfirmClear(false)}
@@ -544,6 +574,7 @@ export const WatchPlaylistView: React.FC<WatchPlaylistViewProps> = ({
             >
               Xóa
             </button>
+          </div>
           </div>
         </div>
       )}

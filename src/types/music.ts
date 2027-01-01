@@ -17,6 +17,8 @@ export type WatchTab = 'player' | 'playlist' | 'chat' | 'menu';
 
 export type WatchShape = 'micro-18' | 'rect-25' | 'round-25' | 'large-35';
 
+export type DisplayShapeMode = 'auto' | 'rect' | 'round';
+
 export interface WatchPreset {
   id: WatchShape;
   label: string;

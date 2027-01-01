@@ -18,7 +18,7 @@ export const DesktopStudioFrame: React.FC<DesktopStudioFrameProps> = ({
       <div className="relative flex flex-col items-center shrink-0">
         {/* Top watch strap stub */}
         <div
-          className="bg-zinc-900 border-x border-t border-white/10 rounded-t-3xl"
+          className="bg-zinc-900 border-x border-t border-white/10 rounded-t-3xl transition-all duration-300"
           style={{
             width: preset.round ? 148 : Math.round(preset.width * 0.56),
             height: 44,
@@ -28,14 +28,14 @@ export const DesktopStudioFrame: React.FC<DesktopStudioFrameProps> = ({
         <div className="relative flex items-center">
           {/* Bezel chassis */}
           <div
-            className="relative bg-[#151519] border border-white/20 p-[12px] shadow-[0_30px_80px_rgba(0,0,0,0.85)]"
+            className="relative bg-[#151519] border border-white/20 p-[12px] shadow-[0_30px_80px_rgba(0,0,0,0.85)] transition-all duration-300"
             style={{
               borderRadius: preset.round ? preset.radius + 14 : preset.radius + 12,
             }}
           >
             {/* Actual Watch Screen Viewport */}
             <div
-              className="relative overflow-hidden bg-black border border-white/10"
+              className="relative overflow-hidden bg-black border border-white/10 transition-all duration-300"
               style={{
                 width: preset.width,
                 height: preset.height,
@@ -58,7 +58,7 @@ export const DesktopStudioFrame: React.FC<DesktopStudioFrameProps> = ({
 
         {/* Bottom watch strap stub */}
         <div
-          className="bg-zinc-900 border-x border-b border-white/10 rounded-b-3xl"
+          className="bg-zinc-900 border-x border-b border-white/10 rounded-b-3xl transition-all duration-300"
           style={{
             width: preset.round ? 148 : Math.round(preset.width * 0.56),
             height: 44,

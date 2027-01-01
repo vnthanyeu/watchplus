@@ -692,9 +692,9 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
         ? 'bg-red-500 shadow-[0_0_6px_#ef4444]'
         : 'bg-zinc-500';
 
-  const btnSize = m.tier === 'micro' ? 30 : m.tier === 'large' ? 40 : 34;
-  const emojiCols = m.tier === 'micro' ? 5 : m.tier === 'large' ? 7 : 6;
-  const isCompact = m.tier === 'micro' || m.tier === 'compact';
+  const btnSize = m.round ? 30 : m.tier === 'micro' ? 30 : m.tier === 'large' ? 40 : 34;
+  const emojiCols = m.round ? 5 : m.tier === 'micro' ? 5 : m.tier === 'large' ? 7 : 6;
+  const isCompact = m.round || m.tier === 'micro' || m.tier === 'compact';
 
   return (
     <div
@@ -703,7 +703,17 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
       data-no-swipe="true"
     >
       {/* Compact Chat Header */}
-      <div className="flex items-center justify-between gap-1 pb-1.5 border-b border-white/10 shrink-0">
+      <div
+        className="flex items-center justify-between gap-1 pb-1.5 border-b border-white/10 shrink-0"
+        style={
+          m.round
+            ? {
+                paddingLeft: Math.max(4, Math.round(m.roundHeaderPadX - m.padX) - 10),
+                paddingRight: Math.max(4, Math.round(m.roundHeaderPadX - m.padX) - 10),
+              }
+            : undefined
+        }
+      >
         <button
           type="button"
           onClick={() => {
@@ -725,11 +735,13 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
           />
           <span
             className="font-bold text-white truncate"
-            style={{ fontSize: m.tier === 'micro' ? 10.5 : m.tier === 'large' ? 13 : 11.5 }}
+            style={{ fontSize: m.round ? 10.5 : m.tier === 'micro' ? 10.5 : m.tier === 'large' ? 13 : 11.5 }}
           >
             {activePm
               ? activePm.name
-              : `Phòng chat · ${onlineUsers.length} online`}
+              : m.round
+                ? `Chat · ${onlineUsers.length}`
+                : `Phòng chat · ${onlineUsers.length} online`}
           </span>
           {isAdmin && (
             <Crown className="w-3 h-3 text-amber-300 shrink-0" aria-label="Admin" />
@@ -980,6 +992,14 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
       <form
         onSubmit={handleSubmit}
         className="flex items-center gap-1 pt-0.5 pb-0.5 shrink-0"
+        style={
+          m.round
+            ? {
+                paddingLeft: Math.max(4, Math.round((m.roundDockPadX - m.padX) * 0.55)),
+                paddingRight: Math.max(4, Math.round((m.roundDockPadX - m.padX) * 0.55)),
+              }
+            : undefined
+        }
       >
         {recording ? (
           <>
@@ -1053,7 +1073,7 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
           </>
         ) : (
           <>
-            {m.tier !== 'micro' && (
+            {m.tier !== 'micro' && !m.round && (
               <button
                 type="button"
                 onClick={() => {
@@ -1110,7 +1130,13 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
 
       {/* Online Users Overlay Sheet */}
       {showUsers && (
-        <div className="absolute inset-0 z-20 bg-black/95 flex flex-col p-3 rounded-2xl">
+        <div className="absolute inset-0 z-20 bg-black/92 backdrop-blur-sm flex items-center justify-center p-3">
+          <div
+            className={`w-full max-h-[84%] flex flex-col glass-surface border border-white/15 p-3 ${
+              m.round ? 'rounded-[28px]' : 'rounded-2xl'
+            }`}
+            style={{ maxWidth: m.round ? m.roundModalMaxW : 320 }}
+          >
           <div className="flex items-center justify-between pb-2 border-b border-white/10 shrink-0">
             <span className="text-[12px] font-bold text-white">
               Đang online ({onlineUsers.length})
@@ -1173,13 +1199,20 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
               );
             })}
           </div>
+          </div>
         </div>
       )}
 
       {/* Nickname Edit Modal */}
       {showNickModal && (
-        <div className="absolute inset-0 z-30 bg-black/95 flex flex-col items-center justify-center p-4 rounded-2xl">
-          <form onSubmit={handleSaveNick} className="w-full space-y-3">
+        <div className="absolute inset-0 z-30 bg-black/92 backdrop-blur-sm flex items-center justify-center p-4">
+          <form
+            onSubmit={handleSaveNick}
+            className={`w-full space-y-3 glass-surface border border-white/15 p-3.5 ${
+              m.round ? 'rounded-[28px]' : 'rounded-2xl'
+            }`}
+            style={{ maxWidth: m.round ? m.roundModalMaxW : 270 }}
+          >
             <div className="text-center">
               <p className="text-[13px] font-bold text-white">Tên hiển thị</p>
               <p className="text-[10.5px] text-zinc-400">Tối đa 16 ký tự</p>
@@ -1213,7 +1246,13 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
 
       {/* Admin Kick Confirmation Modal */}
       {pendingKick && (
-        <div className="absolute inset-0 z-40 bg-black/95 flex flex-col items-center justify-center p-4 text-center rounded-2xl">
+        <div className="absolute inset-0 z-40 bg-black/92 backdrop-blur-sm flex items-center justify-center p-4 text-center">
+          <div
+            className={`w-full glass-surface border border-white/15 p-3.5 ${
+              m.round ? 'rounded-[28px]' : 'rounded-2xl'
+            }`}
+            style={{ maxWidth: m.round ? m.roundModalMaxW : 260 }}
+          >
           <p className="text-[13px] font-semibold text-white">
             Đuổi "{pendingKick.n}"?
           </p>
@@ -1238,6 +1277,7 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
             >
               Đuổi
             </button>
+          </div>
           </div>
         </div>
       )}

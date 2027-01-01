@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import {
   Check,
+  Circle,
   Copy,
   Download,
   Headphones,
@@ -11,6 +12,7 @@ import {
   Shuffle,
   SlidersHorizontal,
   Sparkles,
+  Square,
   Sun,
   Timer,
   Users,
@@ -23,6 +25,7 @@ import { useWatchMetrics } from '../context/WatchMetricsContext';
 import {
   AccentColor,
   BgEffect,
+  DisplayShapeMode,
   EqPreset,
   PlaybackSpeed,
   RepeatMode,
@@ -78,6 +81,8 @@ interface WatchMenuViewProps {
   onLeaveRoom: () => void;
   onOpenQrSync: () => void;
   onRegenerateQr: () => void;
+  shapeMode: DisplayShapeMode;
+  onChangeShapeMode: (mode: DisplayShapeMode) => void;
   onToast: (msg: string) => void;
 }
 
@@ -144,6 +149,8 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
   onCopyRoomCode,
   onJoinRoom,
   onLeaveRoom,
+  shapeMode,
+  onChangeShapeMode,
 }) => {
   const m = useWatchMetrics();
   const [activePopup, setActivePopup] = useState<'none' | 'tuner' | 'effects' | 'listen' | 'apk'>('none');
@@ -153,15 +160,27 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
 
   const isMicro = m.tier === 'micro';
   const isLarge = m.tier === 'large';
-  const btnH = isMicro ? 38 : isLarge ? 48 : 44;
-  const popupPad = isMicro ? 9 : isLarge ? 16 : 12;
-  const popupGap = isMicro ? 7 : isLarge ? 12 : 9;
-  const optionH = isMicro ? 32 : isLarge ? 40 : 36;
-  const labelSize = isMicro ? 10 : isLarge ? 12 : 11;
-  const optionFontSize = isMicro ? 10 : isLarge ? 11.5 : 10.5;
-  const dotSize = isMicro ? 28 : isLarge ? 38 : 34;
-  const avatarSize = isMicro ? 30 : isLarge ? 40 : 36;
-  const qrSize = isMicro ? 104 : m.tier === 'compact' ? 122 : isLarge ? 168 : 142;
+  const isCompactUI = isMicro || m.round;
+  const btnH = m.round ? 38 : isMicro ? 38 : isLarge ? 48 : 44;
+  const popupPad = m.round ? 10 : isMicro ? 9 : isLarge ? 16 : 12;
+  const popupGap = m.round ? 7 : isMicro ? 7 : isLarge ? 12 : 9;
+  const popupMaxW = m.round ? m.roundModalMaxW : 330;
+  const popupMaxH = m.round ? '78%' : '90%';
+  const popupRadiusCls = m.round ? 'rounded-[28px]' : 'rounded-2xl';
+  const optionH = m.round ? 32 : isMicro ? 32 : isLarge ? 40 : 36;
+  const labelSize = isCompactUI ? 10 : isLarge ? 12 : 11;
+  const optionFontSize = isCompactUI ? 10 : isLarge ? 11.5 : 10.5;
+  const dotSize = m.round ? 28 : isMicro ? 28 : isLarge ? 38 : 34;
+  const avatarSize = m.round ? 30 : isMicro ? 30 : isLarge ? 40 : 36;
+  const qrSize = m.round
+    ? m.roundQrSize
+    : isMicro
+      ? 104
+      : m.tier === 'compact'
+        ? 122
+        : isLarge
+          ? 168
+          : 142;
 
   const displayRoomCode = activeRoomId ?? myRoomCode;
   const isSyncedOtherRoom =
@@ -206,14 +225,16 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
   return (
     <>
       <div
-        className="h-full w-full watch-scroll space-y-2.5 pb-3"
+        className={`h-full w-full watch-scroll space-y-2.5 ${
+          m.round ? 'pt-1 pb-6' : 'pb-3'
+        }`}
         style={{ paddingLeft: m.padX, paddingRight: m.padX }}
       >
         {/* Top 2x2 Quick Customize Pill Grid */}
         <section className="space-y-1.5">
           <p
-            className="font-semibold text-zinc-400"
-            style={{ fontSize: isMicro ? 10 : 11 }}
+            className={`font-semibold text-zinc-400 ${m.round ? 'text-center' : ''}`}
+            style={{ fontSize: isCompactUI ? 10 : 11 }}
           >
             Tùy chỉnh nhanh
           </p>
@@ -289,11 +310,59 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
           </div>
         </section>
 
+        {/* Display Shape Mode (Tự động / Mặt vuông / Mặt tròn) */}
+        <section className="space-y-1.5">
+          <p
+            className={`font-semibold text-zinc-400 ${m.round ? 'text-center' : ''}`}
+            style={{ fontSize: isCompactUI ? 10 : 11 }}
+          >
+            Kiểu màn hình
+          </p>
+          <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-zinc-950 border border-white/10">
+            {(
+              [
+                { id: 'auto', label: 'Tự động' },
+                { id: 'rect', label: 'Vuông' },
+                { id: 'round', label: 'Tròn' },
+              ] as const
+            ).map((opt) => {
+              const active = shapeMode === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => onChangeShapeMode(opt.id)}
+                  className={`rounded-xl px-1.5 font-semibold flex items-center justify-center gap-1 cursor-pointer transition-all active:scale-95 whitespace-nowrap ${
+                    active
+                      ? 'text-white shadow-sm'
+                      : 'text-zinc-400 hover:text-zinc-200'
+                  }`}
+                  style={{
+                    height: isCompactUI ? 30 : 34,
+                    fontSize: isCompactUI ? 10 : 11,
+                    ...(active
+                      ? {
+                          backgroundColor: ACCENT_THEMES[accentColor].hex,
+                          color: ACCENT_THEMES[accentColor].contrastText,
+                          boxShadow: `0 0 10px ${ACCENT_THEMES[accentColor].glow}`,
+                        }
+                      : undefined),
+                  }}
+                >
+                  {opt.id === 'rect' && <Square className="w-3 h-3 shrink-0" />}
+                  {opt.id === 'round' && <Circle className="w-3 h-3 shrink-0" />}
+                  <span>{opt.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
         {/* Wave Color Selector */}
         <section>
           <p
-            className="font-semibold text-zinc-400 mb-1.5"
-            style={{ fontSize: isMicro ? 10 : 11 }}
+            className={`font-semibold text-zinc-400 mb-1.5 ${m.round ? 'text-center' : ''}`}
+            style={{ fontSize: isCompactUI ? 10 : 11 }}
           >
             Màu sóng nhạc
           </p>
@@ -464,8 +533,10 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
           onClick={closePopup}
         >
           <div
-            className="w-full max-w-[330px] max-h-[90%] watch-scroll rounded-2xl glass-surface text-left"
+            className={`w-full watch-scroll glass-surface text-left ${popupRadiusCls}`}
             style={{
+              maxWidth: popupMaxW,
+              maxHeight: popupMaxH,
               padding: popupPad,
               display: 'flex',
               flexDirection: 'column',
@@ -670,8 +741,10 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
           onClick={closePopup}
         >
           <div
-            className="w-full max-w-[330px] max-h-[90%] watch-scroll rounded-2xl glass-surface text-left"
+            className={`w-full watch-scroll glass-surface text-left ${popupRadiusCls}`}
             style={{
+              maxWidth: popupMaxW,
+              maxHeight: popupMaxH,
               padding: popupPad,
               display: 'flex',
               flexDirection: 'column',
@@ -793,8 +866,10 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
           onClick={closePopup}
         >
           <div
-            className="w-full max-w-[330px] max-h-[90%] watch-scroll rounded-2xl glass-surface text-left"
+            className={`w-full watch-scroll glass-surface text-left ${popupRadiusCls}`}
             style={{
+              maxWidth: popupMaxW,
+              maxHeight: popupMaxH,
               padding: popupPad,
               display: 'flex',
               flexDirection: 'column',
@@ -1019,12 +1094,14 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
           onClick={closePopup}
         >
           <div
-            className="w-full max-w-[330px] max-h-[92%] watch-scroll rounded-2xl bg-zinc-950/92 backdrop-blur-2xl border border-white/15 shadow-[0_12px_40px_rgba(0,0,0,0.85)] text-left"
+            className={`w-full watch-scroll bg-zinc-950/92 backdrop-blur-2xl border border-white/15 shadow-[0_12px_40px_rgba(0,0,0,0.85)] text-left ${popupRadiusCls}`}
             style={{
+              maxWidth: popupMaxW,
+              maxHeight: m.round ? '80%' : '92%',
               padding: popupPad,
               display: 'flex',
               flexDirection: 'column',
-              gap: isMicro ? 6 : popupGap,
+              gap: isCompactUI ? 6 : popupGap,
             }}
             onClick={(e) => e.stopPropagation()}
           >

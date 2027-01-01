@@ -10,7 +10,7 @@ import { useChat } from './hooks/useChat';
 import { RoomSyncPayload, useListenTogether } from './hooks/useListenTogether';
 import { useMusicPlayer } from './hooks/useMusicPlayer';
 import { useQrPeerSync } from './hooks/useQrPeerSync';
-import { AccentColor, BgEffect, WatchTab } from './types/music';
+import { AccentColor, BgEffect, DisplayShapeMode, WatchTab } from './types/music';
 import { requestAndroidPermissions } from './utils/androidPermissions';
 import { SOUNDCLOUD_EMBED_URL, WATCH_PRESETS } from './utils/musicUtils';
 
@@ -35,6 +35,19 @@ export default function App() {
     w: typeof window !== 'undefined' ? window.innerWidth : 1024,
     h: typeof window !== 'undefined' ? window.innerHeight : 768,
   }));
+  const [shapeMode, setShapeMode] = useState<DisplayShapeMode>(() => {
+    if (typeof window === 'undefined') return 'auto';
+    const saved = window.localStorage.getItem('chai65-watch-shape');
+    return saved === 'round' || saved === 'rect' || saved === 'auto' ? saved : 'auto';
+  });
+  const [mediaIsRound, setMediaIsRound] = useState(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return false;
+    try {
+      return window.matchMedia('(shape: round)').matches;
+    } catch {
+      return false;
+    }
+  });
 
   // Wake Lock API for keeping the 2.5-inch watch screen awake while listening
   const [wakeLockSupported] = useState(
@@ -54,8 +67,40 @@ export default function App() {
       setViewport({ w: window.innerWidth, h: window.innerHeight });
     };
     window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
+    let mq: MediaQueryList | null = null;
+    const onMq = (e: MediaQueryListEvent) => setMediaIsRound(e.matches);
+    try {
+      if (window.matchMedia) {
+        mq = window.matchMedia('(shape: round)');
+        if (mq.addEventListener) mq.addEventListener('change', onMq);
+      }
+    } catch {
+      // ignore unsupported media query
+    }
+    return () => {
+      window.removeEventListener('resize', onResize);
+      if (mq && mq.removeEventListener) mq.removeEventListener('change', onMq);
+    };
   }, []);
+
+  const handleChangeShapeMode = useCallback(
+    (mode: DisplayShapeMode) => {
+      setShapeMode(mode);
+      try {
+        window.localStorage.setItem('chai65-watch-shape', mode);
+      } catch {
+        // ignore storage quota errors
+      }
+      showToast(
+        mode === 'round'
+          ? 'Đã bật giao diện Mặt tròn'
+          : mode === 'rect'
+            ? 'Đã chuyển sang Mặt vuông'
+            : 'Tự động nhận diện mặt đồng hồ',
+      );
+    },
+    [showToast],
+  );
 
   // Request Bluetooth & Audio/Storage permissions automatically on Android APK launch
   useEffect(() => {
@@ -340,9 +385,12 @@ export default function App() {
   // Detect real small watch / mini wrist phone viewport (1.8" to 3.5") vs desktop showcase
   const isNativeWatchViewport =
     viewport.w <= 600 || (viewport.w <= 680 && viewport.h <= 640);
-  const preset = WATCH_PRESETS[1];
-
-  const effectiveRound = !isNativeWatchViewport && preset.round;
+  const aspectRatio = viewport.w / Math.max(1, viewport.h);
+  const autoDetectedRound =
+    isNativeWatchViewport && (mediaIsRound || (aspectRatio >= 0.94 && aspectRatio <= 1.06));
+  const effectiveRound =
+    shapeMode === 'round' ? true : shapeMode === 'rect' ? false : autoDetectedRound;
+  const preset = effectiveRound ? WATCH_PRESETS[2] : WATCH_PRESETS[1];
 
   const watchScreen = (
     <WatchShell
@@ -481,6 +529,8 @@ export default function App() {
           onLeaveRoom={listen.leaveRoom}
           onOpenQrSync={() => setQrSyncEnabled(true)}
           onRegenerateQr={qrSync.regeneratePeer}
+          shapeMode={shapeMode}
+          onChangeShapeMode={handleChangeShapeMode}
           onToast={showToast}
         />
       )}

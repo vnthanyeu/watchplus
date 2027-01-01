@@ -11415,7 +11415,7 @@ var DesktopStudioFrame = ({ preset, onCrownPress, children }) => {
 			className: "relative flex flex-col items-center shrink-0",
 			children: [
 				/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-					className: "bg-zinc-900 border-x border-t border-white/10 rounded-t-3xl",
+					className: "bg-zinc-900 border-x border-t border-white/10 rounded-t-3xl transition-all duration-300",
 					style: {
 						width: preset.round ? 148 : Math.round(preset.width * .56),
 						height: 44
@@ -11424,10 +11424,10 @@ var DesktopStudioFrame = ({ preset, onCrownPress, children }) => {
 				/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 					className: "relative flex items-center",
 					children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-						className: "relative bg-[#151519] border border-white/20 p-[12px] shadow-[0_30px_80px_rgba(0,0,0,0.85)]",
+						className: "relative bg-[#151519] border border-white/20 p-[12px] shadow-[0_30px_80px_rgba(0,0,0,0.85)] transition-all duration-300",
 						style: { borderRadius: preset.round ? preset.radius + 14 : preset.radius + 12 },
 						children: /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-							className: "relative overflow-hidden bg-black border border-white/10",
+							className: "relative overflow-hidden bg-black border border-white/10 transition-all duration-300",
 							style: {
 								width: preset.width,
 								height: preset.height,
@@ -11444,7 +11444,7 @@ var DesktopStudioFrame = ({ preset, onCrownPress, children }) => {
 					})]
 				}),
 				/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-					className: "bg-zinc-900 border-x border-b border-white/10 rounded-b-3xl",
+					className: "bg-zinc-900 border-x border-b border-white/10 rounded-b-3xl transition-all duration-300",
 					style: {
 						width: preset.round ? 148 : Math.round(preset.width * .56),
 						height: 44
@@ -15582,6 +15582,18 @@ var CircleCheck = createLucideIcon("circle-check", [["circle", {
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var Circle = createLucideIcon("circle", [["circle", {
+	cx: "12",
+	cy: "12",
+	r: "10",
+	key: "1mglay"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var Copy = createLucideIcon("copy", [["rect", {
 	width: "14",
 	height: "14",
@@ -16138,6 +16150,20 @@ var Sparkles = createLucideIcon("sparkles", [
 		key: "6kqj1y"
 	}]
 ]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Square = createLucideIcon("square", [["rect", {
+	width: "18",
+	height: "18",
+	x: "3",
+	y: "3",
+	rx: "2",
+	key: "afitv7"
+}]]);
 /**
 * @license lucide-react v0.546.0 - ISC
 *
@@ -16780,6 +16806,7 @@ var PhoneQrSender = ({ targetPeerId, onExitSender }) => {
 function computeMetrics(width, height, round) {
 	const w = Math.max(180, Math.round(width || 320));
 	const h = Math.max(180, Math.round(height || 384));
+	const minSide = Math.min(w, h);
 	const diag = Math.hypot(w, h);
 	let tier = "standard";
 	let sizeHint = "2.2\" – 2.7\"";
@@ -16796,16 +16823,29 @@ function computeMetrics(width, height, round) {
 	const compact = tier === "micro" || tier === "compact" && h < 310;
 	const t = Math.max(0, Math.min(1, (diag - 340) / 380));
 	const lerp = (min, max) => Math.round(min + (max - min) * t);
-	const playBtn = Math.min(64, Math.max(40, lerp(44, 62)));
-	const skipBtn = Math.min(52, Math.max(34, lerp(36, 50)));
-	const modeBtn = Math.min(44, Math.max(30, lerp(30, 40)));
-	const dockHeight = Math.min(60, Math.max(40, lerp(42, 56)));
-	const dockIcon = Math.min(22, Math.max(15, lerp(16, 21)));
-	const titlePx = Math.min(19, Math.max(12, lerp(12.5, 18)));
-	const artistPx = Math.min(13.5, Math.max(10, lerp(10, 13)));
-	const bodyPx = Math.min(14, Math.max(11, lerp(11, 13.5)));
-	const rowMinH = Math.min(58, Math.max(40, lerp(42, 54)));
-	const padX = round ? Math.max(24, Math.round(w * .085)) : tier === "micro" ? 8 : tier === "compact" ? 10 : tier === "large" ? 18 : 13;
+	const playBtn = round ? Math.min(54, Math.max(38, Math.round(minSide * .135))) : Math.min(64, Math.max(40, lerp(44, 62)));
+	const skipBtn = round ? Math.min(42, Math.max(30, Math.round(minSide * .105))) : Math.min(52, Math.max(34, lerp(36, 50)));
+	const modeBtn = round ? Math.min(34, Math.max(26, Math.round(minSide * .088))) : Math.min(44, Math.max(30, lerp(30, 40)));
+	const dockHeight = round ? Math.min(50, Math.max(40, Math.round(minSide * .128))) : Math.min(60, Math.max(40, lerp(42, 56)));
+	const dockIcon = round ? Math.min(19, Math.max(15, Math.round(minSide * .05))) : Math.min(22, Math.max(15, lerp(16, 21)));
+	const titlePx = round ? Math.min(16, Math.max(12, Math.round(minSide * .042))) : Math.min(19, Math.max(12, lerp(12.5, 18)));
+	const artistPx = round ? Math.min(12, Math.max(9.5, Math.round(minSide * .031))) : Math.min(13.5, Math.max(10, lerp(10, 13)));
+	const bodyPx = round ? Math.min(13, Math.max(10.5, Math.round(minSide * .034))) : Math.min(14, Math.max(11, lerp(11, 13.5)));
+	const rowMinH = round ? Math.min(50, Math.max(40, Math.round(minSide * .125))) : Math.min(58, Math.max(40, lerp(42, 54)));
+	const basePad = tier === "micro" ? 8 : tier === "compact" ? 10 : tier === "large" ? 18 : 13;
+	const R = minSide / 2;
+	const chordPadAt = (yRatio) => {
+		const dy = Math.abs(yRatio * minSide - R);
+		const halfChord = Math.sqrt(Math.max(0, R * R - dy * dy));
+		return Math.max(basePad, Math.round(R - halfChord + 10));
+	};
+	const roundHeaderPadX = round ? Math.max(48, Math.min(Math.round(w * .24), chordPadAt(.11))) : basePad;
+	const roundDockPadX = round ? Math.max(52, Math.min(Math.round(w * .24), chordPadAt(.87))) : tier === "micro" ? 4 : 8;
+	const roundSeekPadX = round ? Math.max(36, Math.round(w * .135)) : 0;
+	const roundContentPadX = round ? Math.max(32, Math.round(w * .115)) : basePad;
+	const padX = round ? roundContentPadX : basePad;
+	const roundModalMaxW = round ? Math.max(200, Math.round(minSide * .78)) : 330;
+	const roundQrSize = round ? Math.max(88, Math.min(156, Math.round(minSide * .41))) : tier === "micro" ? 104 : tier === "compact" ? 122 : tier === "large" ? 168 : 142;
 	return {
 		width: w,
 		height: h,
@@ -16813,7 +16853,7 @@ function computeMetrics(width, height, round) {
 		round,
 		sizeHint,
 		compact,
-		showDockLabels: h >= 295 && w >= 230,
+		showDockLabels: round ? minSide >= 300 : h >= 295 && w >= 230,
 		showArtist: h >= 265,
 		showHeaderBrand: w >= 210,
 		playBtn,
@@ -16825,7 +16865,13 @@ function computeMetrics(width, height, round) {
 		artistPx,
 		bodyPx,
 		padX,
-		rowMinH
+		rowMinH,
+		roundHeaderPadX,
+		roundDockPadX,
+		roundSeekPadX,
+		roundContentPadX,
+		roundModalMaxW,
+		roundQrSize
 	};
 }
 var WatchMetricsContext = import_react$1.createContext(computeMetrics(320, 384, false));
@@ -17642,9 +17688,9 @@ var WatchChatView = ({ myId, myNick, isAdmin, status, roomEntries, pmThreads, ac
 		if (onChangeNick(nickInput)) setShowNickModal(false);
 	};
 	const dotColor = status === "on" ? "bg-emerald-500 shadow-[0_0_6px_#10b981]" : status === "err" ? "bg-red-500 shadow-[0_0_6px_#ef4444]" : "bg-zinc-500";
-	const btnSize = m.tier === "micro" ? 30 : m.tier === "large" ? 40 : 34;
-	const emojiCols = m.tier === "micro" ? 5 : m.tier === "large" ? 7 : 6;
-	const isCompact = m.tier === "micro" || m.tier === "compact";
+	const btnSize = m.round ? 30 : m.tier === "micro" ? 30 : m.tier === "large" ? 40 : 34;
+	const emojiCols = m.round ? 5 : m.tier === "micro" ? 5 : m.tier === "large" ? 7 : 6;
+	const isCompact = m.round || m.tier === "micro" || m.tier === "compact";
 	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 		className: "relative flex flex-col h-full w-full",
 		style: {
@@ -17655,6 +17701,10 @@ var WatchChatView = ({ myId, myNick, isAdmin, status, roomEntries, pmThreads, ac
 		children: [
 			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 				className: "flex items-center justify-between gap-1 pb-1.5 border-b border-white/10 shrink-0",
+				style: m.round ? {
+					paddingLeft: Math.max(4, Math.round(m.roundHeaderPadX - m.padX) - 10),
+					paddingRight: Math.max(4, Math.round(m.roundHeaderPadX - m.padX) - 10)
+				} : void 0,
 				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 					type: "button",
 					onClick: () => {
@@ -17670,8 +17720,8 @@ var WatchChatView = ({ myId, myNick, isAdmin, status, roomEntries, pmThreads, ac
 						}),
 						/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 							className: "font-bold text-white truncate",
-							style: { fontSize: m.tier === "micro" ? 10.5 : m.tier === "large" ? 13 : 11.5 },
-							children: activePm ? activePm.name : `Phòng chat · ${onlineUsers.length} online`
+							style: { fontSize: m.round ? 10.5 : m.tier === "micro" ? 10.5 : m.tier === "large" ? 13 : 11.5 },
+							children: activePm ? activePm.name : m.round ? `Chat · ${onlineUsers.length}` : `Phòng chat · ${onlineUsers.length} online`
 						}),
 						isAdmin && /* @__PURE__ */ import_jsx_runtime.jsx(Crown, {
 							className: "w-3 h-3 text-amber-300 shrink-0",
@@ -17847,6 +17897,10 @@ var WatchChatView = ({ myId, myNick, isAdmin, status, roomEntries, pmThreads, ac
 			/* @__PURE__ */ import_jsx_runtime.jsx("form", {
 				onSubmit: handleSubmit,
 				className: "flex items-center gap-1 pt-0.5 pb-0.5 shrink-0",
+				style: m.round ? {
+					paddingLeft: Math.max(4, Math.round((m.roundDockPadX - m.padX) * .55)),
+					paddingRight: Math.max(4, Math.round((m.roundDockPadX - m.padX) * .55))
+				} : void 0,
 				children: recording ? /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [
 					recLocked && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 						type: "button",
@@ -17908,7 +17962,7 @@ var WatchChatView = ({ myId, myNick, isAdmin, status, roomEntries, pmThreads, ac
 						children: /* @__PURE__ */ import_jsx_runtime.jsx(Mic, { className: m.tier === "micro" ? "w-3.5 h-3.5" : "w-4 h-4" })
 					})
 				] }) : /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [
-					m.tier !== "micro" && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+					m.tier !== "micro" && !m.round && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 						type: "button",
 						onClick: () => {
 							setShowUsers(false);
@@ -17963,68 +18017,73 @@ var WatchChatView = ({ myId, myNick, isAdmin, status, roomEntries, pmThreads, ac
 					})
 				] })
 			}),
-			showUsers && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "absolute inset-0 z-20 bg-black/95 flex flex-col p-3 rounded-2xl",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "flex items-center justify-between pb-2 border-b border-white/10 shrink-0",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-						className: "text-[12px] font-bold text-white",
-						children: [
-							"Đang online (",
-							onlineUsers.length,
-							")"
-						]
-					}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-						type: "button",
-						onClick: () => setShowUsers(false),
-						"aria-label": "Đóng",
-						className: "w-7 h-7 rounded-lg bg-zinc-800 text-zinc-300 flex items-center justify-center cursor-pointer",
-						children: /* @__PURE__ */ import_jsx_runtime.jsx(X, { className: "w-4 h-4" })
-					})]
-				}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-					className: "flex-1 min-h-0 watch-scroll py-2 space-y-1.5",
-					children: onlineUsers.map((user) => {
-						const isMe = user.id === myId;
-						return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl glass-surface",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "flex items-center gap-1.5 min-w-0",
-								children: [
-									/* @__PURE__ */ import_jsx_runtime.jsx("span", { className: "w-2 h-2 rounded-full bg-emerald-500 shrink-0" }),
-									user.ad && /* @__PURE__ */ import_jsx_runtime.jsx(Crown, { className: "w-3 h-3 text-amber-300 shrink-0" }),
-									/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-										className: `text-[12px] truncate ${isMe ? "font-bold text-white" : "text-zinc-200"}`,
-										children: [user.n, isMe ? " (bạn)" : ""]
-									})
-								]
-							}), !isMe && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "flex items-center gap-1 shrink-0",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-									type: "button",
-									onClick: () => {
-										onOpenPM(user.id, user.n);
-										setShowUsers(false);
-									},
-									"aria-label": `Chat riêng với ${user.n}`,
-									className: "w-8 h-8 rounded-lg bg-purple-600/30 text-purple-200 flex items-center justify-center cursor-pointer",
-									children: /* @__PURE__ */ import_jsx_runtime.jsx(MessageCircle, { className: "w-3.5 h-3.5" })
-								}), isAdmin && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-									type: "button",
-									onClick: () => setPendingKick(user),
-									"aria-label": `Đuổi ${user.n}`,
-									className: "w-8 h-8 rounded-lg bg-red-500/20 text-red-400 flex items-center justify-center cursor-pointer",
-									children: /* @__PURE__ */ import_jsx_runtime.jsx(X, { className: "w-3.5 h-3.5" })
+			showUsers && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+				className: "absolute inset-0 z-20 bg-black/92 backdrop-blur-sm flex items-center justify-center p-3",
+				children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: `w-full max-h-[84%] flex flex-col glass-surface border border-white/15 p-3 ${m.round ? "rounded-[28px]" : "rounded-2xl"}`,
+					style: { maxWidth: m.round ? m.roundModalMaxW : 320 },
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "flex items-center justify-between pb-2 border-b border-white/10 shrink-0",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+							className: "text-[12px] font-bold text-white",
+							children: [
+								"Đang online (",
+								onlineUsers.length,
+								")"
+							]
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+							type: "button",
+							onClick: () => setShowUsers(false),
+							"aria-label": "Đóng",
+							className: "w-7 h-7 rounded-lg bg-zinc-800 text-zinc-300 flex items-center justify-center cursor-pointer",
+							children: /* @__PURE__ */ import_jsx_runtime.jsx(X, { className: "w-4 h-4" })
+						})]
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "flex-1 min-h-0 watch-scroll py-2 space-y-1.5",
+						children: onlineUsers.map((user) => {
+							const isMe = user.id === myId;
+							return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl glass-surface",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "flex items-center gap-1.5 min-w-0",
+									children: [
+										/* @__PURE__ */ import_jsx_runtime.jsx("span", { className: "w-2 h-2 rounded-full bg-emerald-500 shrink-0" }),
+										user.ad && /* @__PURE__ */ import_jsx_runtime.jsx(Crown, { className: "w-3 h-3 text-amber-300 shrink-0" }),
+										/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+											className: `text-[12px] truncate ${isMe ? "font-bold text-white" : "text-zinc-200"}`,
+											children: [user.n, isMe ? " (bạn)" : ""]
+										})
+									]
+								}), !isMe && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "flex items-center gap-1 shrink-0",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+										type: "button",
+										onClick: () => {
+											onOpenPM(user.id, user.n);
+											setShowUsers(false);
+										},
+										"aria-label": `Chat riêng với ${user.n}`,
+										className: "w-8 h-8 rounded-lg bg-purple-600/30 text-purple-200 flex items-center justify-center cursor-pointer",
+										children: /* @__PURE__ */ import_jsx_runtime.jsx(MessageCircle, { className: "w-3.5 h-3.5" })
+									}), isAdmin && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+										type: "button",
+										onClick: () => setPendingKick(user),
+										"aria-label": `Đuổi ${user.n}`,
+										className: "w-8 h-8 rounded-lg bg-red-500/20 text-red-400 flex items-center justify-center cursor-pointer",
+										children: /* @__PURE__ */ import_jsx_runtime.jsx(X, { className: "w-3.5 h-3.5" })
+									})]
 								})]
-							})]
-						}, user.id);
-					})
-				})]
+							}, user.id);
+						})
+					})]
+				})
 			}),
 			showNickModal && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-				className: "absolute inset-0 z-30 bg-black/95 flex flex-col items-center justify-center p-4 rounded-2xl",
+				className: "absolute inset-0 z-30 bg-black/92 backdrop-blur-sm flex items-center justify-center p-4",
 				children: /* @__PURE__ */ import_jsx_runtime.jsxs("form", {
 					onSubmit: handleSaveNick,
-					className: "w-full space-y-3",
+					className: `w-full space-y-3 glass-surface border border-white/15 p-3.5 ${m.round ? "rounded-[28px]" : "rounded-2xl"}`,
+					style: { maxWidth: m.round ? m.roundModalMaxW : 270 },
 					children: [
 						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 							className: "text-center",
@@ -18060,39 +18119,43 @@ var WatchChatView = ({ myId, myNick, isAdmin, status, roomEntries, pmThreads, ac
 					]
 				})
 			}),
-			pendingKick && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "absolute inset-0 z-40 bg-black/95 flex flex-col items-center justify-center p-4 text-center rounded-2xl",
-				children: [
-					/* @__PURE__ */ import_jsx_runtime.jsxs("p", {
-						className: "text-[13px] font-semibold text-white",
-						children: [
-							"Đuổi \"",
-							pendingKick.n,
-							"\"?"
-						]
-					}),
-					/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-						className: "text-[11px] text-zinc-400 mt-1 mb-3",
-						children: "Tạm cấm vào phòng trong 10 phút."
-					}),
-					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "flex gap-2 w-full",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-							type: "button",
-							onClick: () => setPendingKick(null),
-							className: "flex-1 h-9 rounded-xl bg-zinc-800 text-white text-[12px] font-semibold cursor-pointer",
-							children: "Hủy"
-						}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-							type: "button",
-							onClick: () => {
-								onKickUser(pendingKick.id, pendingKick.n);
-								setPendingKick(null);
-							},
-							className: "flex-1 h-9 rounded-xl bg-red-600 text-white text-[12px] font-semibold cursor-pointer",
-							children: "Đuổi"
-						})]
-					})
-				]
+			pendingKick && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+				className: "absolute inset-0 z-40 bg-black/92 backdrop-blur-sm flex items-center justify-center p-4 text-center",
+				children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: `w-full glass-surface border border-white/15 p-3.5 ${m.round ? "rounded-[28px]" : "rounded-2xl"}`,
+					style: { maxWidth: m.round ? m.roundModalMaxW : 260 },
+					children: [
+						/* @__PURE__ */ import_jsx_runtime.jsxs("p", {
+							className: "text-[13px] font-semibold text-white",
+							children: [
+								"Đuổi \"",
+								pendingKick.n,
+								"\"?"
+							]
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+							className: "text-[11px] text-zinc-400 mt-1 mb-3",
+							children: "Tạm cấm vào phòng trong 10 phút."
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "flex gap-2 w-full",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+								type: "button",
+								onClick: () => setPendingKick(null),
+								className: "flex-1 h-9 rounded-xl bg-zinc-800 text-white text-[12px] font-semibold cursor-pointer",
+								children: "Hủy"
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+								type: "button",
+								onClick: () => {
+									onKickUser(pendingKick.id, pendingKick.n);
+									setPendingKick(null);
+								},
+								className: "flex-1 h-9 rounded-xl bg-red-600 text-white text-[12px] font-semibold cursor-pointer",
+								children: "Đuổi"
+							})]
+						})
+					]
+				})
 			})
 		]
 	});
@@ -19503,7 +19566,7 @@ var SPEED_OPTIONS = [
 		label: "1.25x"
 	}
 ];
-var WatchMenuView = ({ waveTheme, bgEffect, accentColor, isShuffle, repeatMode, offlineMode, volume, eqPreset, playbackRate, sleepTimerMinutes, sleepRemainingSec, wakeLockEnabled, wakeLockSupported, myRoomCode, activeRoomId, isRoomActive, isHost, isPeerConnected, onChangeTheme, onChangeBgEffect, onChangeAccent, onToggleShuffle, onCycleRepeat, onToggleWakeLock, onChangeVolume, onChangeEq, onChangeSpeed, onSetSleepTimer, onOpenListenRoom, onCopyRoomCode, onJoinRoom, onLeaveRoom }) => {
+var WatchMenuView = ({ waveTheme, bgEffect, accentColor, isShuffle, repeatMode, offlineMode, volume, eqPreset, playbackRate, sleepTimerMinutes, sleepRemainingSec, wakeLockEnabled, wakeLockSupported, myRoomCode, activeRoomId, isRoomActive, isHost, isPeerConnected, onChangeTheme, onChangeBgEffect, onChangeAccent, onToggleShuffle, onCycleRepeat, onToggleWakeLock, onChangeVolume, onChangeEq, onChangeSpeed, onSetSleepTimer, onOpenListenRoom, onCopyRoomCode, onJoinRoom, onLeaveRoom, shapeMode, onChangeShapeMode }) => {
 	const m = useWatchMetrics();
 	const [activePopup, setActivePopup] = import_react$1.useState("none");
 	const [roomInput, setRoomInput] = import_react$1.useState("");
@@ -19511,15 +19574,19 @@ var WatchMenuView = ({ waveTheme, bgEffect, accentColor, isShuffle, repeatMode, 
 	const lastNonZeroVolRef = import_react$1.useRef(volume > 0 ? volume : 80);
 	const isMicro = m.tier === "micro";
 	const isLarge = m.tier === "large";
-	const btnH = isMicro ? 38 : isLarge ? 48 : 44;
-	const popupPad = isMicro ? 9 : isLarge ? 16 : 12;
-	const popupGap = isMicro ? 7 : isLarge ? 12 : 9;
-	const optionH = isMicro ? 32 : isLarge ? 40 : 36;
-	const labelSize = isMicro ? 10 : isLarge ? 12 : 11;
-	const optionFontSize = isMicro ? 10 : isLarge ? 11.5 : 10.5;
-	const dotSize = isMicro ? 28 : isLarge ? 38 : 34;
-	const avatarSize = isMicro ? 30 : isLarge ? 40 : 36;
-	const qrSize = isMicro ? 104 : m.tier === "compact" ? 122 : isLarge ? 168 : 142;
+	const isCompactUI = isMicro || m.round;
+	const btnH = m.round ? 38 : isMicro ? 38 : isLarge ? 48 : 44;
+	const popupPad = m.round ? 10 : isMicro ? 9 : isLarge ? 16 : 12;
+	const popupGap = m.round ? 7 : isMicro ? 7 : isLarge ? 12 : 9;
+	const popupMaxW = m.round ? m.roundModalMaxW : 330;
+	const popupMaxH = m.round ? "78%" : "90%";
+	const popupRadiusCls = m.round ? "rounded-[28px]" : "rounded-2xl";
+	const optionH = m.round ? 32 : isMicro ? 32 : isLarge ? 40 : 36;
+	const labelSize = isCompactUI ? 10 : isLarge ? 12 : 11;
+	const optionFontSize = isCompactUI ? 10 : isLarge ? 11.5 : 10.5;
+	const dotSize = m.round ? 28 : isMicro ? 28 : isLarge ? 38 : 34;
+	const avatarSize = m.round ? 30 : isMicro ? 30 : isLarge ? 40 : 36;
+	const qrSize = m.round ? m.roundQrSize : isMicro ? 104 : m.tier === "compact" ? 122 : isLarge ? 168 : 142;
 	const displayRoomCode = activeRoomId ?? myRoomCode;
 	const isSyncedOtherRoom = isRoomActive && activeRoomId !== null && activeRoomId !== myRoomCode;
 	const showProminentLeave = isSyncedOtherRoom || isPeerConnected;
@@ -19549,7 +19616,7 @@ var WatchMenuView = ({ waveTheme, bgEffect, accentColor, isShuffle, repeatMode, 
 	const closePopup = () => setActivePopup("none");
 	return /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [
 		/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-			className: "h-full w-full watch-scroll space-y-2.5 pb-3",
+			className: `h-full w-full watch-scroll space-y-2.5 ${m.round ? "pt-1 pb-6" : "pb-3"}`,
 			style: {
 				paddingLeft: m.padX,
 				paddingRight: m.padX
@@ -19558,8 +19625,8 @@ var WatchMenuView = ({ waveTheme, bgEffect, accentColor, isShuffle, repeatMode, 
 				/* @__PURE__ */ import_jsx_runtime.jsxs("section", {
 					className: "space-y-1.5",
 					children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-						className: "font-semibold text-zinc-400",
-						style: { fontSize: isMicro ? 10 : 11 },
+						className: `font-semibold text-zinc-400 ${m.round ? "text-center" : ""}`,
+						style: { fontSize: isCompactUI ? 10 : 11 },
 						children: "Tùy chỉnh nhanh"
 					}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 						className: "grid grid-cols-2 gap-1.5",
@@ -19651,9 +19718,54 @@ var WatchMenuView = ({ waveTheme, bgEffect, accentColor, isShuffle, repeatMode, 
 						]
 					})]
 				}),
+				/* @__PURE__ */ import_jsx_runtime.jsxs("section", {
+					className: "space-y-1.5",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+						className: `font-semibold text-zinc-400 ${m.round ? "text-center" : ""}`,
+						style: { fontSize: isCompactUI ? 10 : 11 },
+						children: "Kiểu màn hình"
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-zinc-950 border border-white/10",
+						children: [
+							{
+								id: "auto",
+								label: "Tự động"
+							},
+							{
+								id: "rect",
+								label: "Vuông"
+							},
+							{
+								id: "round",
+								label: "Tròn"
+							}
+						].map((opt) => {
+							const active = shapeMode === opt.id;
+							return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+								type: "button",
+								onClick: () => onChangeShapeMode(opt.id),
+								className: `rounded-xl px-1.5 font-semibold flex items-center justify-center gap-1 cursor-pointer transition-all active:scale-95 whitespace-nowrap ${active ? "text-white shadow-sm" : "text-zinc-400 hover:text-zinc-200"}`,
+								style: {
+									height: isCompactUI ? 30 : 34,
+									fontSize: isCompactUI ? 10 : 11,
+									...active ? {
+										backgroundColor: ACCENT_THEMES[accentColor].hex,
+										color: ACCENT_THEMES[accentColor].contrastText,
+										boxShadow: `0 0 10px ${ACCENT_THEMES[accentColor].glow}`
+									} : void 0
+								},
+								children: [
+									opt.id === "rect" && /* @__PURE__ */ import_jsx_runtime.jsx(Square, { className: "w-3 h-3 shrink-0" }),
+									opt.id === "round" && /* @__PURE__ */ import_jsx_runtime.jsx(Circle, { className: "w-3 h-3 shrink-0" }),
+									/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: opt.label })
+								]
+							}, opt.id);
+						})
+					})]
+				}),
 				/* @__PURE__ */ import_jsx_runtime.jsxs("section", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-					className: "font-semibold text-zinc-400 mb-1.5",
-					style: { fontSize: isMicro ? 10 : 11 },
+					className: `font-semibold text-zinc-400 mb-1.5 ${m.round ? "text-center" : ""}`,
+					style: { fontSize: isCompactUI ? 10 : 11 },
 					children: "Màu sóng nhạc"
 				}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 					className: "grid grid-cols-4 gap-1.5",
@@ -19784,8 +19896,10 @@ var WatchMenuView = ({ waveTheme, bgEffect, accentColor, isShuffle, repeatMode, 
 			"data-no-swipe": "true",
 			onClick: closePopup,
 			children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "w-full max-w-[330px] max-h-[90%] watch-scroll rounded-2xl glass-surface text-left",
+				className: `w-full watch-scroll glass-surface text-left ${popupRadiusCls}`,
 				style: {
+					maxWidth: popupMaxW,
+					maxHeight: popupMaxH,
 					padding: popupPad,
 					display: "flex",
 					flexDirection: "column",
@@ -19962,8 +20076,10 @@ var WatchMenuView = ({ waveTheme, bgEffect, accentColor, isShuffle, repeatMode, 
 			"data-no-swipe": "true",
 			onClick: closePopup,
 			children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "w-full max-w-[330px] max-h-[90%] watch-scroll rounded-2xl glass-surface text-left",
+				className: `w-full watch-scroll glass-surface text-left ${popupRadiusCls}`,
 				style: {
+					maxWidth: popupMaxW,
+					maxHeight: popupMaxH,
 					padding: popupPad,
 					display: "flex",
 					flexDirection: "column",
@@ -20072,8 +20188,10 @@ var WatchMenuView = ({ waveTheme, bgEffect, accentColor, isShuffle, repeatMode, 
 			"data-no-swipe": "true",
 			onClick: closePopup,
 			children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "w-full max-w-[330px] max-h-[90%] watch-scroll rounded-2xl glass-surface text-left",
+				className: `w-full watch-scroll glass-surface text-left ${popupRadiusCls}`,
 				style: {
+					maxWidth: popupMaxW,
+					maxHeight: popupMaxH,
 					padding: popupPad,
 					display: "flex",
 					flexDirection: "column",
@@ -20278,12 +20396,14 @@ var WatchMenuView = ({ waveTheme, bgEffect, accentColor, isShuffle, repeatMode, 
 			"data-no-swipe": "true",
 			onClick: closePopup,
 			children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "w-full max-w-[330px] max-h-[92%] watch-scroll rounded-2xl bg-zinc-950/92 backdrop-blur-2xl border border-white/15 shadow-[0_12px_40px_rgba(0,0,0,0.85)] text-left",
+				className: `w-full watch-scroll bg-zinc-950/92 backdrop-blur-2xl border border-white/15 shadow-[0_12px_40px_rgba(0,0,0,0.85)] text-left ${popupRadiusCls}`,
 				style: {
+					maxWidth: popupMaxW,
+					maxHeight: m.round ? "80%" : "92%",
 					padding: popupPad,
 					display: "flex",
 					flexDirection: "column",
-					gap: isMicro ? 6 : popupGap
+					gap: isCompactUI ? 6 : popupGap
 				},
 				onClick: (e) => e.stopPropagation(),
 				children: [
@@ -20936,7 +21056,7 @@ var WatchPlayerView = ({ currentSong, isPlaying, isShuffle, repeatMode, waveThem
 		const measure = () => {
 			const side = Math.min(el.clientWidth, el.clientHeight);
 			if (side > 0) {
-				const clamped = Math.max(56, Math.min(Math.floor(side) - 4, 280));
+				const clamped = Math.max(56, Math.min(Math.floor(side) - (m.round ? 14 : 4), 280));
 				setVizSize(clamped);
 			}
 		};
@@ -20944,7 +21064,11 @@ var WatchPlayerView = ({ currentSong, isPlaying, isShuffle, repeatMode, waveThem
 		const ro = new ResizeObserver(measure);
 		ro.observe(el);
 		return () => ro.disconnect();
-	}, [m.width, m.height]);
+	}, [
+		m.width,
+		m.height,
+		m.round
+	]);
 	const handleSeekPointer = (e) => {
 		e.stopPropagation();
 		const rect = e.currentTarget.getBoundingClientRect();
@@ -20955,24 +21079,56 @@ var WatchPlayerView = ({ currentSong, isPlaying, isShuffle, repeatMode, waveThem
 	const iconPlaySize = Math.round(m.playBtn * .44);
 	const iconSkipSize = Math.round(m.skipBtn * .44);
 	const iconModeSize = Math.round(m.modeBtn * .44);
-	const ctrlGap = m.tier === "micro" ? 4 : m.tier === "large" ? 12 : 7;
+	const ctrlGap = m.round ? 4 : m.tier === "micro" ? 4 : m.tier === "large" ? 12 : 7;
+	const ringRadius = Math.max(24, Math.floor(vizSize / 2) + 5);
+	const ringBox = (ringRadius + 4) * 2;
+	const ringCircumference = 2 * Math.PI * ringRadius;
+	const clampedRatio = Math.max(0, Math.min(1, progressRatio));
 	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 		className: "relative flex flex-col items-center justify-between h-full w-full select-none overflow-hidden",
 		style: {
-			paddingLeft: m.padX,
-			paddingRight: m.padX,
-			paddingTop: m.tier === "micro" ? 2 : 4,
-			paddingBottom: m.tier === "micro" ? 3 : 6
+			paddingLeft: m.round ? m.roundContentPadX : m.padX,
+			paddingRight: m.round ? m.roundContentPadX : m.padX,
+			paddingTop: m.round ? 2 : m.tier === "micro" ? 2 : 4,
+			paddingBottom: m.round ? 2 : m.tier === "micro" ? 3 : 6
 		},
 		children: [
 			/* @__PURE__ */ import_jsx_runtime.jsx(WatchBgEffects, {
 				effect: bgEffect,
 				accentColor
 			}),
-			/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 				ref: vizSlotRef,
 				className: "relative z-10 flex items-center justify-center flex-1 min-h-0 w-full overflow-hidden",
-				children: /* @__PURE__ */ import_jsx_runtime.jsx(VinylVisualizer, {
+				children: [m.round && /* @__PURE__ */ import_jsx_runtime.jsxs("svg", {
+					"aria-hidden": "true",
+					width: ringBox,
+					height: ringBox,
+					viewBox: `0 0 ${ringBox} ${ringBox}`,
+					className: "pointer-events-none absolute -rotate-90",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx("circle", {
+						cx: ringBox / 2,
+						cy: ringBox / 2,
+						r: ringRadius,
+						fill: "none",
+						stroke: "rgba(255,255,255,0.12)",
+						strokeWidth: 3
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("circle", {
+						cx: ringBox / 2,
+						cy: ringBox / 2,
+						r: ringRadius,
+						fill: "none",
+						stroke: waveTheme === "white" ? "#ffffff" : accent.hex,
+						strokeWidth: 3,
+						strokeLinecap: "round",
+						strokeDasharray: ringCircumference,
+						strokeDashoffset: ringCircumference * (1 - clampedRatio),
+						style: {
+							filter: waveTheme === "white" ? "drop-shadow(0 0 4px rgba(255,255,255,0.4))" : `drop-shadow(0 0 6px ${accent.glow})`,
+							transition: "stroke-dashoffset 180ms linear"
+						}
+					})]
+				}), /* @__PURE__ */ import_jsx_runtime.jsx(VinylVisualizer, {
 					isPlaying,
 					isSC: Boolean(currentSong?.isSC),
 					waveTheme,
@@ -20981,10 +21137,14 @@ var WatchPlayerView = ({ currentSong, isPlaying, isShuffle, repeatMode, waveThem
 					dataArrayRef,
 					size: vizSize,
 					onTogglePlay
-				})
+				})]
 			}),
 			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "relative z-10 w-full text-center px-1 shrink-0",
+				className: "relative z-10 w-full text-center shrink-0",
+				style: {
+					paddingLeft: m.round ? 14 : 4,
+					paddingRight: m.round ? 14 : 4
+				},
 				children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 					ref: titleWrapRef,
 					className: "w-full overflow-hidden whitespace-nowrap",
@@ -21002,7 +21162,11 @@ var WatchPlayerView = ({ currentSong, isPlaying, isShuffle, repeatMode, waveThem
 			}),
 			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 				className: "relative z-10 w-full shrink-0",
-				style: { marginTop: m.tier === "micro" ? 2 : m.tier === "large" ? 10 : 6 },
+				style: {
+					marginTop: m.round ? 2 : m.tier === "micro" ? 2 : m.tier === "large" ? 10 : 6,
+					paddingLeft: m.round ? Math.max(8, m.roundSeekPadX - m.roundContentPadX) : 0,
+					paddingRight: m.round ? Math.max(8, m.roundSeekPadX - m.roundContentPadX) : 0
+				},
 				"data-no-swipe": "true",
 				children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 					role: "slider",
@@ -21045,11 +21209,11 @@ var WatchPlayerView = ({ currentSong, isPlaying, isShuffle, repeatMode, waveThem
 				className: "relative z-10 flex items-center justify-center rounded-full glass-capsule shrink-0 max-w-full",
 				style: {
 					gap: ctrlGap,
-					marginTop: m.tier === "micro" ? 2 : m.tier === "large" ? 8 : 4,
-					paddingLeft: m.tier === "micro" ? 6 : m.tier === "large" ? 12 : 8,
-					paddingRight: m.tier === "micro" ? 6 : m.tier === "large" ? 12 : 8,
-					paddingTop: m.tier === "micro" ? 3 : 5,
-					paddingBottom: m.tier === "micro" ? 3 : 5
+					marginTop: m.round ? 2 : m.tier === "micro" ? 2 : m.tier === "large" ? 8 : 4,
+					paddingLeft: m.round ? 6 : m.tier === "micro" ? 6 : m.tier === "large" ? 12 : 8,
+					paddingRight: m.round ? 6 : m.tier === "micro" ? 6 : m.tier === "large" ? 12 : 8,
+					paddingTop: m.round ? 3 : m.tier === "micro" ? 3 : 5,
+					paddingBottom: m.round ? 3 : m.tier === "micro" ? 3 : 5
 				},
 				children: [
 					/* @__PURE__ */ import_jsx_runtime.jsx("button", {
@@ -21246,9 +21410,10 @@ var WatchPlaylistView = ({ songs, onlineSongs, currentIndex, isPlaying, offlineM
 	const favCountInActive = import_react$1.useMemo(() => {
 		return songs.reduce((acc, song) => acc + (favSet.has(getSongFavKey(song.fullTitle, song.title)) ? 1 : 0), 0);
 	}, [favSet, songs]);
-	const ctrlH = m.tier === "micro" ? 28 : m.tier === "large" ? 34 : 31;
-	const thumbSize = m.tier === "micro" ? 24 : m.tier === "large" ? 32 : 28;
+	const ctrlH = m.round ? 28 : m.tier === "micro" ? 28 : m.tier === "large" ? 34 : 31;
+	const thumbSize = m.round ? 24 : m.tier === "micro" ? 24 : m.tier === "large" ? 32 : 28;
 	const isMicro = m.tier === "micro";
+	const compactTopBar = isMicro || m.round;
 	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 		className: "relative flex flex-col h-full w-full",
 		style: {
@@ -21259,6 +21424,11 @@ var WatchPlaylistView = ({ songs, onlineSongs, currentIndex, isPlaying, offlineM
 		children: [
 			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 				className: "flex items-center gap-1 pb-1.5 shrink-0",
+				style: m.round ? {
+					paddingLeft: Math.max(4, Math.round(m.roundHeaderPadX - m.padX) - 10),
+					paddingRight: Math.max(4, Math.round(m.roundHeaderPadX - m.padX) - 10),
+					paddingTop: 2
+				} : void 0,
 				children: [
 					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 						className: "relative flex items-center flex-1 min-w-0",
@@ -21316,14 +21486,20 @@ var WatchPlaylistView = ({ songs, onlineSongs, currentIndex, isPlaying, offlineM
 						"aria-label": "Lọc bài hát yêu thích",
 						children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 							className: "truncate",
-							children: isMicro ? "" : "Yêu thích"
-						}), /* @__PURE__ */ import_jsx_runtime.jsx(Heart, { className: `${isMicro ? "w-3 h-3" : "w-2.5 h-2.5"} ${filterMode === "fav" || favCountInActive > 0 ? "fill-current text-white" : ""}` })]
+							children: compactTopBar ? "" : "Yêu thích"
+						}), /* @__PURE__ */ import_jsx_runtime.jsx(Heart, { className: `${compactTopBar ? "w-3 h-3" : "w-2.5 h-2.5"} ${filterMode === "fav" || favCountInActive > 0 ? "fill-current text-white" : ""}` })]
 					})
 				]
 			}),
 			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 				className: "flex items-center justify-between gap-1 pb-1.5 shrink-0",
-				style: { fontSize: isMicro ? 9 : 10.5 },
+				style: {
+					fontSize: compactTopBar ? 9.5 : 10.5,
+					...m.round ? {
+						paddingLeft: Math.max(4, Math.round((m.roundHeaderPadX - m.padX) * .65)),
+						paddingRight: Math.max(4, Math.round((m.roundHeaderPadX - m.padX) * .65))
+					} : void 0
+				},
 				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 					className: "flex items-center gap-1 min-w-0",
 					children: [
@@ -21362,7 +21538,7 @@ var WatchPlaylistView = ({ songs, onlineSongs, currentIndex, isPlaying, offlineM
 				})]
 			}),
 			/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-				className: "flex-1 min-h-0 watch-scroll pr-0.5 space-y-1.5 pb-2",
+				className: `flex-1 min-h-0 watch-scroll pr-0.5 space-y-1.5 ${m.round ? "pt-0.5 pb-5" : "pb-2"}`,
 				children: rows.length === 0 ? /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 					className: "flex flex-col items-center justify-center h-full text-center px-3 gap-2",
 					children: [
@@ -21492,40 +21668,44 @@ var WatchPlaylistView = ({ songs, onlineSongs, currentIndex, isPlaying, offlineM
 					}, item.key);
 				})
 			}),
-			confirmClear && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "absolute inset-0 z-30 bg-black/90 flex flex-col items-center justify-center p-4 text-center rounded-2xl",
-				children: [
-					/* @__PURE__ */ import_jsx_runtime.jsx(Trash2, { className: "w-6 h-6 text-red-400 mb-2" }),
-					/* @__PURE__ */ import_jsx_runtime.jsxs("p", {
-						className: "text-[13px] font-semibold text-white",
-						children: [
-							"Xóa ",
-							savedTracks.length,
-							" bài offline?"
-						]
-					}),
-					/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-						className: "text-[11px] text-zinc-400 mt-1 mb-4",
-						children: "Hành động này sẽ xóa nhạc đã lưu trong trình duyệt."
-					}),
-					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "flex items-center gap-2 w-full",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-							type: "button",
-							onClick: () => setConfirmClear(false),
-							className: "flex-1 h-10 rounded-xl bg-zinc-800 text-white text-[12px] font-semibold cursor-pointer",
-							children: "Hủy"
-						}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-							type: "button",
-							onClick: () => {
-								setConfirmClear(false);
-								onClearOffline();
-							},
-							className: "flex-1 h-10 rounded-xl bg-red-600 text-white text-[12px] font-semibold cursor-pointer",
-							children: "Xóa"
-						})]
-					})
-				]
+			confirmClear && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+				className: "absolute inset-0 z-30 bg-black/90 flex items-center justify-center p-4",
+				children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: `w-full flex flex-col items-center text-center glass-surface border border-white/15 p-3.5 ${m.round ? "rounded-[28px]" : "rounded-2xl"}`,
+					style: { maxWidth: m.round ? m.roundModalMaxW : 270 },
+					children: [
+						/* @__PURE__ */ import_jsx_runtime.jsx(Trash2, { className: "w-6 h-6 text-red-400 mb-2" }),
+						/* @__PURE__ */ import_jsx_runtime.jsxs("p", {
+							className: "text-[13px] font-semibold text-white",
+							children: [
+								"Xóa ",
+								savedTracks.length,
+								" bài offline?"
+							]
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+							className: "text-[11px] text-zinc-400 mt-1 mb-4",
+							children: "Hành động này sẽ xóa nhạc đã lưu trong trình duyệt."
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "flex items-center gap-2 w-full",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+								type: "button",
+								onClick: () => setConfirmClear(false),
+								className: "flex-1 h-10 rounded-xl bg-zinc-800 text-white text-[12px] font-semibold cursor-pointer",
+								children: "Hủy"
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+								type: "button",
+								onClick: () => {
+									setConfirmClear(false);
+									onClearOffline();
+								},
+								className: "flex-1 h-10 rounded-xl bg-red-600 text-white text-[12px] font-semibold cursor-pointer",
+								children: "Xóa"
+							})]
+						})
+					]
+				})
 			})
 		]
 	});
@@ -21641,8 +21821,8 @@ var WatchShellInner = ({ activeTab, onChangeTab, offlineMode, chatUnread, toast,
 			icon: SlidersHorizontal
 		}
 	];
-	const headerPadTop = m.round ? 12 : m.tier === "micro" ? 4 : m.tier === "large" ? 10 : 7;
-	const dockPadBottom = m.round ? 12 : m.tier === "micro" ? 2 : 6;
+	const headerPadTop = m.round ? Math.max(14, Math.round(m.height * .048)) : m.tier === "micro" ? 4 : m.tier === "large" ? 10 : 7;
+	const dockPadBottom = m.round ? Math.max(14, Math.round(m.height * .042)) : m.tier === "micro" ? 2 : 6;
 	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 		className: "relative flex flex-col w-full h-full bg-black text-white overflow-hidden select-none",
 		onTouchStart: handleTouchStart,
@@ -21652,9 +21832,9 @@ var WatchShellInner = ({ activeTab, onChangeTab, offlineMode, chatUnread, toast,
 				className: `flex items-center shrink-0 ${m.round ? "justify-center gap-2" : "justify-between"}`,
 				style: {
 					paddingTop: headerPadTop,
-					paddingBottom: m.tier === "micro" ? 2 : 4,
-					paddingLeft: m.round ? 40 : m.padX,
-					paddingRight: m.round ? 40 : m.padX
+					paddingBottom: m.round ? 2 : m.tier === "micro" ? 2 : 4,
+					paddingLeft: m.round ? m.roundHeaderPadX : m.padX,
+					paddingRight: m.round ? m.roundHeaderPadX : m.padX
 				},
 				children: [m.showHeaderBrand && (listenTogetherActive && activeTab === "player" ? /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 					type: "button",
@@ -21668,6 +21848,10 @@ var WatchShellInner = ({ activeTab, onChangeTab, offlineMode, chatUnread, toast,
 						className: "truncate",
 						children: m.tier === "micro" ? "Nghe chung" : "Đang nghe chung"
 					})]
+				}) : m.round ? /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+					className: "font-bold tracking-tight text-white/85 whitespace-nowrap shrink-0",
+					style: { fontSize: 10.5 },
+					children: "1chai65"
 				}) : /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
 					className: "font-bold tracking-tight text-white/90 whitespace-nowrap truncate",
 					style: { fontSize: m.tier === "micro" ? 10 : m.tier === "large" ? 13 : 11 },
@@ -21717,10 +21901,11 @@ var WatchShellInner = ({ activeTab, onChangeTab, offlineMode, chatUnread, toast,
 				children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { className: "w-1.5 h-1.5 rounded-full bg-black animate-pulse" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Offline · Đang dùng bản lưu" })]
 			}),
 			toast && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-				className: "pointer-events-none absolute left-1/2 z-50 max-w-[88%] px-3 py-1.5 rounded-xl bg-zinc-900/95 border border-[#ff2e88]/70 text-white font-medium text-center shadow-lg animate-toast-pop truncate",
+				className: "pointer-events-none absolute left-1/2 z-50 px-3 py-1.5 rounded-full bg-zinc-900/95 border border-[#ff2e88]/70 text-white font-medium text-center shadow-lg animate-toast-pop truncate",
 				style: {
-					bottom: m.dockHeight + dockPadBottom + 8,
-					fontSize: m.tier === "micro" ? 10 : 11
+					maxWidth: m.round ? "76%" : "88%",
+					bottom: m.dockHeight + dockPadBottom + (m.round ? 10 : 8),
+					fontSize: m.round ? 10 : m.tier === "micro" ? 10 : 11
 				},
 				children: toast
 			}),
@@ -21729,7 +21914,8 @@ var WatchShellInner = ({ activeTab, onChangeTab, offlineMode, chatUnread, toast,
 				"data-no-swipe": "true",
 				onClick: () => setConfirmLeaveRoom(false),
 				children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "w-full max-w-[270px] rounded-2xl glass-surface border border-white/15 p-3.5 text-center space-y-2.5",
+					className: `w-full glass-surface border border-white/15 p-3.5 text-center space-y-2.5 ${m.round ? "rounded-[28px]" : "rounded-2xl"}`,
+					style: { maxWidth: m.round ? m.roundModalMaxW : 270 },
 					onClick: (e) => e.stopPropagation(),
 					children: [
 						/* @__PURE__ */ import_jsx_runtime.jsx("div", {
@@ -21784,9 +21970,9 @@ var WatchShellInner = ({ activeTab, onChangeTab, offlineMode, chatUnread, toast,
 				"aria-label": "Điều hướng đồng hồ",
 				className: "grid grid-cols-4 items-center shrink-0 glass-dock",
 				style: {
-					paddingLeft: m.round ? Math.max(36, Math.round(m.width * .11)) : m.tier === "micro" ? 4 : 8,
-					paddingRight: m.round ? Math.max(36, Math.round(m.width * .11)) : m.tier === "micro" ? 4 : 8,
-					paddingTop: m.tier === "micro" ? 3 : 5,
+					paddingLeft: m.round ? m.roundDockPadX : m.tier === "micro" ? 4 : 8,
+					paddingRight: m.round ? m.roundDockPadX : m.tier === "micro" ? 4 : 8,
+					paddingTop: m.round ? 3 : m.tier === "micro" ? 3 : 5,
 					paddingBottom: m.round ? dockPadBottom : `max(${dockPadBottom}px, env(safe-area-inset-bottom))`
 				},
 				children: navItems.map((item) => {
@@ -23865,6 +24051,19 @@ function App() {
 		w: typeof window !== "undefined" ? window.innerWidth : 1024,
 		h: typeof window !== "undefined" ? window.innerHeight : 768
 	}));
+	const [shapeMode, setShapeMode] = import_react$1.useState(() => {
+		if (typeof window === "undefined") return "auto";
+		const saved = window.localStorage.getItem("chai65-watch-shape");
+		return saved === "round" || saved === "rect" || saved === "auto" ? saved : "auto";
+	});
+	const [mediaIsRound, setMediaIsRound] = import_react$1.useState(() => {
+		if (typeof window === "undefined" || !window.matchMedia) return false;
+		try {
+			return window.matchMedia("(shape: round)").matches;
+		} catch {
+			return false;
+		}
+	});
 	const [wakeLockSupported] = import_react$1.useState(() => typeof navigator !== "undefined" && "wakeLock" in navigator);
 	const [wakeLockEnabled, setWakeLockEnabled] = import_react$1.useState(false);
 	const wakeSentinelRef = import_react$1.useRef(null);
@@ -23881,8 +24080,26 @@ function App() {
 			});
 		};
 		window.addEventListener("resize", onResize);
-		return () => window.removeEventListener("resize", onResize);
+		let mq = null;
+		const onMq = (e) => setMediaIsRound(e.matches);
+		try {
+			if (window.matchMedia) {
+				mq = window.matchMedia("(shape: round)");
+				if (mq.addEventListener) mq.addEventListener("change", onMq);
+			}
+		} catch {}
+		return () => {
+			window.removeEventListener("resize", onResize);
+			if (mq && mq.removeEventListener) mq.removeEventListener("change", onMq);
+		};
 	}, []);
+	const handleChangeShapeMode = import_react$1.useCallback((mode) => {
+		setShapeMode(mode);
+		try {
+			window.localStorage.setItem("chai65-watch-shape", mode);
+		} catch {}
+		showToast(mode === "round" ? "Đã bật giao diện Mặt tròn" : mode === "rect" ? "Đã chuyển sang Mặt vuông" : "Tự động nhận diện mặt đồng hồ");
+	}, [showToast]);
 	import_react$1.useEffect(() => {
 		requestAndroidPermissions();
 	}, []);
@@ -24100,8 +24317,9 @@ function App() {
 		e.target.value = "";
 	};
 	const isNativeWatchViewport = viewport.w <= 600 || viewport.w <= 680 && viewport.h <= 640;
-	const preset = WATCH_PRESETS[1];
-	const effectiveRound = !isNativeWatchViewport && preset.round;
+	const aspectRatio = viewport.w / Math.max(1, viewport.h);
+	const effectiveRound = shapeMode === "round" ? true : shapeMode === "rect" ? false : isNativeWatchViewport && (mediaIsRound || aspectRatio >= .94 && aspectRatio <= 1.06);
+	const preset = effectiveRound ? WATCH_PRESETS[2] : WATCH_PRESETS[1];
 	const watchScreen = /* @__PURE__ */ import_jsx_runtime.jsxs(WatchShell, {
 		activeTab,
 		onChangeTab: setActiveTab,
@@ -24230,6 +24448,8 @@ function App() {
 				onLeaveRoom: listen.leaveRoom,
 				onOpenQrSync: () => setQrSyncEnabled(true),
 				onRegenerateQr: qrSync.regeneratePeer,
+				shapeMode,
+				onChangeShapeMode: handleChangeShapeMode,
 				onToast: showToast
 			})
 		]
@@ -24963,6 +25183,10 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     display: block;
   }
 
+  .contents {
+    display: contents;
+  }
+
   .flex {
     display: flex;
   }
@@ -25069,6 +25293,10 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
 
   .max-h-28 {
     max-height: calc(var(--spacing) * 28);
+  }
+
+  .max-h-\[84\%\] {
+    max-height: 84%;
   }
 
   .max-h-\[88dvh\] {
@@ -25294,6 +25522,10 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     scale: var(--tw-scale-x) var(--tw-scale-y);
   }
 
+  .-rotate-90 {
+    rotate: -90deg;
+  }
+
   .transform {
     transform: var(--tw-rotate-x, ) var(--tw-rotate-y, ) var(--tw-rotate-z, ) var(--tw-skew-x, ) var(--tw-skew-y, );
   }
@@ -25487,6 +25719,10 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
 
   .rounded-3xl {
     border-radius: var(--radius-3xl);
+  }
+
+  .rounded-\[28px\] {
+    border-radius: 28px;
   }
 
   .rounded-full {
@@ -26593,6 +26829,14 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     padding-bottom: calc(var(--spacing) * 3);
   }
 
+  .pb-5 {
+    padding-bottom: calc(var(--spacing) * 5);
+  }
+
+  .pb-6 {
+    padding-bottom: calc(var(--spacing) * 6);
+  }
+
   .pl-0 {
     padding-left: 0;
   }
@@ -26860,6 +27104,16 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     color: var(--color-white);
   }
 
+  .text-white\/85 {
+    color: #ffffffd9;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .text-white\/85 {
+      color: color-mix(in oklab, var(--color-white) 85%, transparent);
+    }
+  }
+
   .text-white\/90 {
     color: #ffffffe6;
   }
@@ -27060,6 +27314,11 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
   }
 
+  .shadow-sm {
+    --tw-shadow: 0 1px 3px 0 var(--tw-shadow-color, #0000001a), 0 1px 2px -1px var(--tw-shadow-color, #0000001a);
+    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+  }
+
   .ring-2 {
     --tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
@@ -27153,6 +27412,11 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
   .duration-75 {
     --tw-duration: 75ms;
     transition-duration: 75ms;
+  }
+
+  .duration-300 {
+    --tw-duration: .3s;
+    transition-duration: .3s;
   }
 
   .ease-in-out {
