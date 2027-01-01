@@ -55,7 +55,15 @@ jobs:
             "appId": "com.vnthanyeu.watchplus",
             "appName": "1chai65 Watch",
             "webDir": "dist",
-            "bundledWebRuntime": false
+            "bundledWebRuntime": false,
+            "backgroundColor": "#000000",
+            "plugins": {
+              "SplashScreen": {
+                "backgroundColor": "#000000",
+                "showSpinner": false,
+                "androidScaleType": "CENTER_CROP"
+              }
+            }
           }
           EOF
           npx cap add android
@@ -94,6 +102,37 @@ jobs:
           # Ensure adaptive icon background matches pure black OLED instead of default white
           if [ -f android/app/src/main/res/values/ic_launcher_background.xml ]; then
             sed -i 's/#[0-9A-Fa-f]\{6,8\}/#000000/g' android/app/src/main/res/values/ic_launcher_background.xml
+          fi
+
+          # Replace all Android splash screen drawables with pure black #000000 + centered icon
+          if command -v convert >/dev/null 2>&1; then
+            for sp in android/app/src/main/res/drawable*/splash.png; do
+              if [ -f "$sp" ]; then
+                size=$(identify -format "%wx%h" "$sp" 2>/dev/null || echo "480x800")
+                w="${size%x*}"
+                h="${size#*x}"
+                min_dim=$(( w < h ? w : h ))
+                logo_sz=$(( min_dim * 42 / 100 ))
+                convert -size "${w}x${h}" xc:"#000000" \( public/pwa-512x512.png -resize "${logo_sz}x${logo_sz}" \) -gravity center -composite -flatten -alpha off -strip "PNG24:${sp}"
+              fi
+            done
+          fi
+
+          # Force pure black #000000 splash/window/system bar backgrounds in styles.xml
+          if [ -f android/app/src/main/res/values/styles.xml ]; then
+            node -e '
+            const fs = require("fs");
+            const p = "android/app/src/main/res/values/styles.xml";
+            let xml = fs.readFileSync(p, "utf8");
+            xml = xml.replace(/<item name="android:windowBackground">[^<]*<\/item>/g, "<item name=\"android:windowBackground\">#000000</item>");
+            if (!xml.includes("android:statusBarColor")) {
+              xml = xml.replace(/<\/style>/, "        <item name=\"android:statusBarColor\">#000000</item>\n        <item name=\"android:navigationBarColor\">#000000</item>\n    </style>");
+            }
+            if (!xml.includes("android:windowBackground")) {
+              xml = xml.replace(/<style name="AppTheme\.NoActionBarLaunch"[^>]*>/, m => `${m}\n        <item name="android:windowBackground">#000000</item>`);
+            }
+            fs.writeFileSync(p, xml, "utf8");
+            '
           fi
 
           node -e '
@@ -143,7 +182,9 @@ jobs:
               protected void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
                   try {
+                      getWindow().getDecorView().setBackgroundColor(android.graphics.Color.BLACK);
                       if (getBridge() != null && getBridge().getWebView() != null) {
+                          getBridge().getWebView().setBackgroundColor(android.graphics.Color.BLACK);
                           getBridge().getWebView().addJavascriptInterface(new WatchAndroidBridge(), "WatchAndroid");
                       }
                   } catch (Exception ignored) {
