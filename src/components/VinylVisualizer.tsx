@@ -1,20 +1,19 @@
 import React, { useEffect, useRef } from 'react';
-import { WaveTheme } from '../types/music';
+import { AccentColor, WaveTheme } from '../types/music';
+import { ACCENT_THEMES } from '../utils/musicUtils';
 
 interface VinylVisualizerProps {
   isPlaying: boolean;
   isSC: boolean;
   waveTheme: WaveTheme;
+  accentColor: AccentColor;
   analyserRef: React.MutableRefObject<AnalyserNode | null>;
   dataArrayRef: React.MutableRefObject<Uint8Array<ArrayBuffer> | null>;
   size: number;
   onTogglePlay: () => void;
 }
 
-function getThemeColors(theme: WaveTheme, hueShift: number) {
-  if (theme === 'cyan') {
-    return { stroke1: '#00f5d4', stroke2: 'rgba(56, 189, 248, 0.55)', glow: '#00f5d4' };
-  }
+function getThemeColors(theme: WaveTheme, accentColor: AccentColor, hueShift: number) {
   if (theme === 'white') {
     return { stroke1: '#ffffff', stroke2: 'rgba(226, 232, 240, 0.5)', glow: '#ffffff' };
   }
@@ -27,7 +26,8 @@ function getThemeColors(theme: WaveTheme, hueShift: number) {
       glow: `hsl(${h1}, 95%, 60%)`,
     };
   }
-  return { stroke1: '#ff2e88', stroke2: 'rgba(192, 132, 252, 0.58)', glow: '#ff2e88' };
+  const acc = ACCENT_THEMES[accentColor];
+  return { stroke1: acc.hex, stroke2: acc.stroke2, glow: acc.hex };
 }
 
 function drawSmoothClosedWave(
@@ -64,6 +64,7 @@ export const VinylVisualizer: React.FC<VinylVisualizerProps> = ({
   isPlaying,
   isSC,
   waveTheme,
+  accentColor,
   analyserRef,
   dataArrayRef,
   size,
@@ -76,10 +77,12 @@ export const VinylVisualizer: React.FC<VinylVisualizerProps> = ({
   const isPlayingRef = useRef(isPlaying);
   const isSCRef = useRef(isSC);
   const themeRef = useRef(waveTheme);
+  const accentRef = useRef(accentColor);
 
   isPlayingRef.current = isPlaying;
   isSCRef.current = isSC;
   themeRef.current = waveTheme;
+  accentRef.current = accentColor;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -161,7 +164,7 @@ export const VinylVisualizer: React.FC<VinylVisualizerProps> = ({
         });
       }
 
-      const colors = getThemeColors(themeRef.current, phase * 28);
+      const colors = getThemeColors(themeRef.current, accentRef.current, phase * 28);
       drawSmoothClosedWave(ctx, innerPoints, colors.stroke2, 1.8, colors.glow);
       drawSmoothClosedWave(ctx, outerPoints, colors.stroke1, 2.4, colors.glow);
     };
@@ -172,6 +175,7 @@ export const VinylVisualizer: React.FC<VinylVisualizerProps> = ({
 
   const discSize = Math.round(size * 0.62);
   const labelSize = Math.round(discSize * 0.36);
+  const accent = ACCENT_THEMES[accentColor];
 
   return (
     <button
@@ -179,7 +183,7 @@ export const VinylVisualizer: React.FC<VinylVisualizerProps> = ({
       onClick={onTogglePlay}
       aria-label={isPlaying ? 'Tạm dừng nhạc' : 'Phát nhạc'}
       title={isPlaying ? 'Chạm đĩa để tạm dừng' : 'Chạm đĩa để phát'}
-      className="relative flex items-center justify-center shrink-0 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-pink-400 active:scale-[0.97] transition-transform cursor-pointer"
+      className="relative flex items-center justify-center shrink-0 rounded-full focus:outline-none active:scale-[0.97] transition-transform cursor-pointer"
       style={{ width: size, height: size }}
     >
       <canvas
@@ -195,8 +199,8 @@ export const VinylVisualizer: React.FC<VinylVisualizerProps> = ({
           height: discSize,
           background:
             'repeating-radial-gradient(#0b0b0d 0px, #0b0b0d 2px, #1d202b 3px, #0b0b0d 4.5px)',
-          border: '2px solid rgba(255,255,255,0.14)',
-          boxShadow: '0 8px 24px rgba(0,0,0,0.9)',
+          border: `2px solid ${accent.hex}88`,
+          boxShadow: `0 8px 24px rgba(0,0,0,0.9), 0 0 18px ${accent.glow}`,
         }}
       >
         <div
@@ -206,11 +210,9 @@ export const VinylVisualizer: React.FC<VinylVisualizerProps> = ({
             height: labelSize,
             animationPlayState: isPlaying ? 'running' : 'paused',
             background:
-              waveTheme === 'cyan'
-                ? 'radial-gradient(circle, #67e8f9 0%, #0891b2 65%, #0f172a 100%)'
-                : waveTheme === 'white'
-                  ? 'radial-gradient(circle, #f8fafc 0%, #94a3b8 65%, #0f172a 100%)'
-                  : 'radial-gradient(circle, #38bdf8 0%, #0284c7 62%, #0f172a 100%)',
+              waveTheme === 'white'
+                ? 'radial-gradient(circle, #f8fafc 0%, #94a3b8 65%, #0f172a 100%)'
+                : accent.discCenter,
             border: '3px solid #090b10',
           }}
         >

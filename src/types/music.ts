@@ -1,5 +1,15 @@
 export type WaveTheme = 'pink' | 'cyan' | 'rainbow' | 'white';
 
+export type BgEffect = 'off' | 'rain' | 'fireflies' | 'aurora' | 'butterflies';
+
+export type AccentColor = 'pink' | 'cyan' | 'amber' | 'purple';
+
+export type EqPreset = 'flat' | 'bass' | 'vocal' | 'chill';
+
+export type PlaybackSpeed = 0.75 | 1 | 1.25;
+
+export type SleepTimerMinutes = 0 | 15 | 30 | 60;
+
 /** 0 = Off, 1 = Repeat All, 2 = Repeat One */
 export type RepeatMode = 0 | 1 | 2;
 
@@ -87,6 +97,7 @@ export interface SCWidgetInstance {
   getDuration: (cb: (duration: number) => void) => void;
   seekTo: (ms: number) => void;
   skip: (index: number) => void;
+  setVolume?: (volume: number) => void;
   play: () => void;
   pause: () => void;
 }

@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  AccentColor,
+  BgEffect,
+  EqPreset,
+  PlaybackSpeed,
   RepeatMode,
   SCWidgetInstance,
   SCWidgetProgress,
   SCWidgetSound,
   SavedTrack,
+  SleepTimerMinutes,
   Song,
   WaveTheme,
 } from '../types/music';
@@ -12,10 +17,109 @@ import {
   cleanSongTitle,
   dbAddTracks,
   dbClearTracks,
+  dbDeleteTrack,
   dbGetAllTracks,
   formatClockMs,
   formatMs,
 } from '../utils/musicUtils';
+
+const STORAGE_KEYS = {
+  volume: 'chai65-volume',
+  eq: 'chai65-eq',
+  speed: 'chai65-speed',
+  bgEffect: 'chai65-bg-effect',
+  accent: 'chai65-accent',
+  favorites: 'chai65-favorites',
+} as const;
+
+const EQ_GAINS: Record<EqPreset, { bass: number; mid: number; treble: number }> = {
+  flat: { bass: 0, mid: 0, treble: 0 },
+  bass: { bass: 7, mid: -1, treble: 2 },
+  vocal: { bass: -2, mid: 5, treble: 3 },
+  chill: { bass: 3, mid: -2, treble: -4 },
+};
+
+function readInitialVolume(): number {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.volume);
+    if (raw === null) return 100;
+    const parsed = Number(raw);
+    if (Number.isFinite(parsed)) {
+      return Math.max(0, Math.min(100, Math.round(parsed)));
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return 100;
+}
+
+function readInitialEq(): EqPreset {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.eq);
+    if (raw === 'flat' || raw === 'bass' || raw === 'vocal' || raw === 'chill') {
+      return raw;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return 'flat';
+}
+
+function readInitialSpeed(): PlaybackSpeed {
+  try {
+    const raw = Number(localStorage.getItem(STORAGE_KEYS.speed));
+    if (raw === 0.75 || raw === 1 || raw === 1.25) {
+      return raw;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return 1;
+}
+
+function readInitialBgEffect(): BgEffect {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.bgEffect);
+    if (
+      raw === 'off' ||
+      raw === 'rain' ||
+      raw === 'fireflies' ||
+      raw === 'aurora' ||
+      raw === 'butterflies'
+    ) {
+      return raw;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return 'off';
+}
+
+function readInitialAccent(): AccentColor {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.accent);
+    if (raw === 'pink' || raw === 'cyan' || raw === 'amber' || raw === 'purple') {
+      return raw;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return 'pink';
+}
+
+function readInitialFavorites(): string[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.favorites);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      return parsed.filter((x): x is string => typeof x === 'string' && x.length > 0);
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return [];
+}
 
 interface UseMusicPlayerOptions {
   onToast: (msg: string) => void;
@@ -30,13 +134,58 @@ export function useMusicPlayer({ onToast }: UseMusicPlayerOptions) {
   const analyserRef = useRef<AnalyserNode | null>(null);
   const dataArrayRef = useRef<Uint8Array<ArrayBuffer> | null>(null);
   const sourceNodeRef = useRef<MediaElementAudioSourceNode | null>(null);
+  const bassFilterRef = useRef<BiquadFilterNode | null>(null);
+  const midFilterRef = useRef<BiquadFilterNode | null>(null);
+  const trebleFilterRef = useRef<BiquadFilterNode | null>(null);
 
   const [songs, setSongs] = useState<Song[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isShuffle, setIsShuffle] = useState(false);
   const [repeatMode, setRepeatMode] = useState<RepeatMode>(0);
-  const [waveTheme, setWaveTheme] = useState<WaveTheme>('pink');
+  const [waveTheme, setWaveThemeState] = useState<WaveTheme>('pink');
+  const [bgEffect, setBgEffectState] = useState<BgEffect>(readInitialBgEffect);
+  const [accentColor, setAccentColorState] = useState<AccentColor>(readInitialAccent);
+  const [volume, setVolumeState] = useState<number>(readInitialVolume);
+  const [eqPreset, setEqPresetState] = useState<EqPreset>(readInitialEq);
+  const [playbackRate, setPlaybackRateState] = useState<PlaybackSpeed>(readInitialSpeed);
+  const [sleepTimerMinutes, setSleepTimerMinutes] = useState<SleepTimerMinutes>(0);
+  const [sleepRemainingSec, setSleepRemainingSec] = useState<number>(0);
+  const [favoriteIds, setFavoriteIds] = useState<string[]>(readInitialFavorites);
+  const sleepEndRef = useRef<number | null>(null);
+
+  const setWaveTheme = useCallback((theme: WaveTheme) => {
+    setWaveThemeState(theme);
+    if (theme === 'pink' || theme === 'cyan') {
+      setAccentColorState(theme);
+      try {
+        localStorage.setItem(STORAGE_KEYS.accent, theme);
+      } catch {
+        // ignore storage errors
+      }
+    }
+  }, []);
+
+  const setBgEffect = useCallback((effect: BgEffect) => {
+    setBgEffectState(effect);
+    try {
+      localStorage.setItem(STORAGE_KEYS.bgEffect, effect);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const setAccentColor = useCallback((color: AccentColor) => {
+    setAccentColorState(color);
+    try {
+      localStorage.setItem(STORAGE_KEYS.accent, color);
+    } catch {
+      // ignore storage errors
+    }
+    setWaveThemeState((prev) =>
+      prev === 'white' || prev === 'rainbow' ? (color === 'cyan' ? 'cyan' : 'pink') : prev,
+    );
+  }, []);
   const [progressRatio, setProgressRatio] = useState(0);
   const [currentTimeText, setCurrentTimeText] = useState('00:00');
   const [totalTimeText, setTotalTimeText] = useState('--:--');
@@ -54,12 +203,31 @@ export function useMusicPlayer({ onToast }: UseMusicPlayerOptions) {
   const offlineModeRef = useRef(false);
   const onlineSongsRef = useRef<Song[]>([]);
   const onlineIndexRef = useRef(0);
+  const volumeRef = useRef(volume);
+  const eqPresetRef = useRef(eqPreset);
+  const playbackRateRef = useRef(playbackRate);
 
   songsRef.current = songs;
   currentIndexRef.current = currentIndex;
   isShuffleRef.current = isShuffle;
   repeatModeRef.current = repeatMode;
   offlineModeRef.current = offlineMode;
+  volumeRef.current = volume;
+  eqPresetRef.current = eqPreset;
+  playbackRateRef.current = playbackRate;
+
+  const applyEqGains = useCallback((preset: EqPreset) => {
+    const g = EQ_GAINS[preset];
+    if (bassFilterRef.current) bassFilterRef.current.gain.value = g.bass;
+    if (midFilterRef.current) midFilterRef.current.gain.value = g.mid;
+    if (trebleFilterRef.current) trebleFilterRef.current.gain.value = g.treble;
+  }, []);
+
+  const applyAudioElementSettings = useCallback((audio: HTMLAudioElement | null) => {
+    if (!audio) return;
+    audio.volume = Math.max(0, Math.min(1, volumeRef.current / 100));
+    audio.playbackRate = playbackRateRef.current;
+  }, []);
 
   const initAudioVisualizer = useCallback(() => {
     const audio = audioRef.current;
@@ -73,16 +241,80 @@ export function useMusicPlayer({ onToast }: UseMusicPlayerOptions) {
       analyser.fftSize = 128;
       analyser.smoothingTimeConstant = 0.78;
       const src = ctx.createMediaElementSource(audio);
-      src.connect(analyser);
+
+      const bass = ctx.createBiquadFilter();
+      bass.type = 'lowshelf';
+      bass.frequency.value = 120;
+
+      const mid = ctx.createBiquadFilter();
+      mid.type = 'peaking';
+      mid.frequency.value = 1200;
+      mid.Q.value = 1.0;
+
+      const treble = ctx.createBiquadFilter();
+      treble.type = 'highshelf';
+      treble.frequency.value = 8000;
+
+      src.connect(bass);
+      bass.connect(mid);
+      mid.connect(treble);
+      treble.connect(analyser);
       analyser.connect(ctx.destination);
+
       audioCtxRef.current = ctx;
       analyserRef.current = analyser;
       sourceNodeRef.current = src;
+      bassFilterRef.current = bass;
+      midFilterRef.current = mid;
+      trebleFilterRef.current = treble;
+      applyEqGains(eqPresetRef.current);
       dataArrayRef.current = new Uint8Array(
         new ArrayBuffer(analyser.frequencyBinCount),
       );
     } catch {
       analyserRef.current = null;
+    }
+  }, [applyEqGains]);
+
+  const setVolume = useCallback((nextVol: number) => {
+    const clamped = Math.max(0, Math.min(100, Math.round(nextVol)));
+    setVolumeState(clamped);
+    volumeRef.current = clamped;
+    try {
+      localStorage.setItem(STORAGE_KEYS.volume, String(clamped));
+    } catch {
+      // ignore storage errors
+    }
+    if (audioRef.current) {
+      audioRef.current.volume = clamped / 100;
+    }
+    scWidgetRef.current?.setVolume?.(clamped);
+  }, []);
+
+  const setEqPreset = useCallback(
+    (preset: EqPreset) => {
+      setEqPresetState(preset);
+      eqPresetRef.current = preset;
+      try {
+        localStorage.setItem(STORAGE_KEYS.eq, preset);
+      } catch {
+        // ignore storage errors
+      }
+      applyEqGains(preset);
+    },
+    [applyEqGains],
+  );
+
+  const setPlaybackRate = useCallback((rate: PlaybackSpeed) => {
+    setPlaybackRateState(rate);
+    playbackRateRef.current = rate;
+    try {
+      localStorage.setItem(STORAGE_KEYS.speed, String(rate));
+    } catch {
+      // ignore storage errors
+    }
+    if (audioRef.current) {
+      audioRef.current.playbackRate = rate;
     }
   }, []);
 
@@ -146,6 +378,7 @@ export function useMusicPlayer({ onToast }: UseMusicPlayerOptions) {
         widget?.pause();
         if (audio && song.src) {
           audio.src = song.src;
+          applyAudioElementSettings(audio);
           if (autoPlay) {
             initAudioVisualizer();
             if (audioCtxRef.current?.state === 'suspended') {
@@ -161,7 +394,7 @@ export function useMusicPlayer({ onToast }: UseMusicPlayerOptions) {
         }
       }
     },
-    [initAudioVisualizer],
+    [applyAudioElementSettings, initAudioVisualizer],
   );
 
   const getRandomIndex = useCallback(() => {
@@ -203,6 +436,44 @@ export function useMusicPlayer({ onToast }: UseMusicPlayerOptions) {
       audioRef.current?.pause();
     }
   }, []);
+
+  const setSleepTimer = useCallback(
+    (minutes: SleepTimerMinutes) => {
+      if (minutes === 0) {
+        sleepEndRef.current = null;
+        setSleepTimerMinutes(0);
+        setSleepRemainingSec(0);
+        onToast('Đã tắt hẹn giờ tắt nhạc');
+        return;
+      }
+      sleepEndRef.current = Date.now() + minutes * 60 * 1000;
+      setSleepTimerMinutes(minutes);
+      setSleepRemainingSec(minutes * 60);
+      onToast(`Hẹn giờ tắt nhạc sau ${minutes} phút`);
+    },
+    [onToast],
+  );
+
+  // Real-time wall-clock countdown for Sleep Timer
+  useEffect(() => {
+    if (sleepTimerMinutes === 0) return;
+    const tick = () => {
+      const end = sleepEndRef.current;
+      if (!end) return;
+      const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      setSleepRemainingSec(left);
+      if (left <= 0) {
+        sleepEndRef.current = null;
+        setSleepTimerMinutes(0);
+        setSleepRemainingSec(0);
+        pauseSong();
+        onToast('Đã tự động tắt nhạc (Hẹn giờ)');
+      }
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [onToast, pauseSong, sleepTimerMinutes]);
 
   const togglePlay = useCallback(() => {
     if (isPlaying) pauseSong();
@@ -357,6 +628,54 @@ export function useMusicPlayer({ onToast }: UseMusicPlayerOptions) {
     [enterOffline, onToast, savedTracks],
   );
 
+  const addExternalLinkTrack = useCallback(
+    (url: string, title?: string) => {
+      const fallbackName = (() => {
+        try {
+          const u = new URL(url);
+          const last = u.pathname.split('/').filter(Boolean).pop() || 'Link nhạc online';
+          return decodeURIComponent(last).replace(/\.[^/.]+$/, '');
+        } catch {
+          return 'Link nhạc online';
+        }
+      })();
+      const cleanName = (title?.trim() || fallbackName).slice(0, 80);
+      const newSong: Song = {
+        id: `link-${Date.now()}`,
+        title: cleanSongTitle(cleanName),
+        fullTitle: cleanName,
+        artist: 'Đồng bộ QR · Online',
+        duration: '--:--',
+        durationMs: 0,
+        src: url,
+        isSC: false,
+        isLoadedMeta: true,
+      };
+      const base = songsRef.current;
+      const nextList = [...base, newSong];
+      setSongs(nextList);
+      songsRef.current = nextList;
+      loadSongInternal(nextList.length - 1, true, nextList);
+      onToast(`Đang phát: ${newSong.title}`);
+    },
+    [loadSongInternal, onToast],
+  );
+
+  const toggleFavorite = useCallback((key: string) => {
+    const norm = key.trim().toLowerCase();
+    if (!norm) return;
+    setFavoriteIds((prev) => {
+      const exists = prev.includes(norm);
+      const next = exists ? prev.filter((item) => item !== norm) : [...prev, norm];
+      try {
+        localStorage.setItem(STORAGE_KEYS.favorites, JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+
   const clearOfflineTracks = useCallback(async () => {
     try {
       await dbClearTracks();
@@ -367,6 +686,71 @@ export function useMusicPlayer({ onToast }: UseMusicPlayerOptions) {
     goOnline();
     onToast('Đã xóa nhạc offline đã lưu');
   }, [goOnline, onToast]);
+
+  const removeSongAt = useCallback(
+    async (index: number) => {
+      const list = songsRef.current;
+      if (index < 0 || index >= list.length) return;
+      const target = list[index];
+
+      if (offlineModeRef.current) {
+        const savedTarget = savedTracks[index];
+        if (savedTarget?.id !== undefined) {
+          try {
+            await dbDeleteTrack(savedTarget.id);
+          } catch {
+            // ignore IndexedDB delete errors
+          }
+        }
+        const nextSaved = savedTracks.filter((_, i) => i !== index);
+        setSavedTracks(nextSaved);
+        if (target?.src) URL.revokeObjectURL(target.src);
+
+        const nextSongs = list.filter((_, i) => i !== index);
+        setSongs(nextSongs);
+        songsRef.current = nextSongs;
+
+        if (nextSongs.length === 0) {
+          stopPlaybackUI();
+          goOnline('Đã xóa bài cuối, chuyển về Online');
+          return;
+        }
+        if (index === currentIndexRef.current) {
+          const nextIdx = Math.min(index, nextSongs.length - 1);
+          loadSongInternal(nextIdx, isPlaying, nextSongs);
+        } else if (index < currentIndexRef.current) {
+          const shifted = currentIndexRef.current - 1;
+          setCurrentIndex(shifted);
+          currentIndexRef.current = shifted;
+        }
+        onToast(`Đã xóa "${target.title}"`);
+        return;
+      }
+
+      const nextSongs = list.filter((_, i) => i !== index);
+      setSongs(nextSongs);
+      songsRef.current = nextSongs;
+      setOnlineLibrary(nextSongs);
+
+      if (nextSongs.length === 0) {
+        stopPlaybackUI();
+        setCurrentIndex(0);
+        currentIndexRef.current = 0;
+        setProgressRatio(0);
+        setCurrentTimeText('00:00');
+        setTotalTimeText('--:--');
+      } else if (index === currentIndexRef.current) {
+        const nextIdx = Math.min(index, nextSongs.length - 1);
+        loadSongInternal(nextIdx, isPlaying, nextSongs);
+      } else if (index < currentIndexRef.current) {
+        const shifted = currentIndexRef.current - 1;
+        setCurrentIndex(shifted);
+        currentIndexRef.current = shifted;
+      }
+      onToast(`Đã xóa "${target.title}"`);
+    },
+    [goOnline, isPlaying, loadSongInternal, onToast, savedTracks, stopPlaybackUI],
+  );
 
   const switchToOfflineSaved = useCallback(() => {
     if (!savedTracks.length) return false;
@@ -486,6 +870,7 @@ export function useMusicPlayer({ onToast }: UseMusicPlayerOptions) {
 
       widget.bind(E.READY, () => {
         if (disposed) return;
+        widget.setVolume?.(volumeRef.current);
         widget.getSounds((scSounds: SCWidgetSound[]) => {
           if (disposed) return;
           if (scSounds && scSounds.length > 0) {
@@ -574,6 +959,7 @@ export function useMusicPlayer({ onToast }: UseMusicPlayerOptions) {
       widget.bind(E.PLAY, () => {
         const song = songsRef.current[currentIndexRef.current];
         if (!song?.isSC) return;
+        widget.setVolume?.(volumeRef.current);
         setIsPlaying(true);
         widget.getCurrentSound((sound: SCWidgetSound | null) => {
           if (!sound?.title) return;
@@ -643,6 +1029,7 @@ export function useMusicPlayer({ onToast }: UseMusicPlayerOptions) {
     };
 
     const onLoadedMeta = () => {
+      applyAudioElementSettings(audio);
       if (!audio.duration || Number.isNaN(audio.duration)) return;
       const formatted = formatClockMs(audio.duration * 1000);
       setTotalTimeText(formatted);
@@ -667,7 +1054,7 @@ export function useMusicPlayer({ onToast }: UseMusicPlayerOptions) {
       audio.removeEventListener('loadedmetadata', onLoadedMeta);
       audio.removeEventListener('ended', onEnded);
     };
-  }, [handleSongEnded]);
+  }, [applyAudioElementSettings, handleSongEnded]);
 
   // Keep onlineLibrary snapshot synced whenever viewing Online playlist
   useEffect(() => {
@@ -739,6 +1126,13 @@ export function useMusicPlayer({ onToast }: UseMusicPlayerOptions) {
     isShuffle,
     repeatMode,
     waveTheme,
+    bgEffect,
+    accentColor,
+    volume,
+    eqPreset,
+    playbackRate,
+    sleepTimerMinutes,
+    sleepRemainingSec,
     progressRatio,
     currentTimeText,
     totalTimeText,
@@ -746,8 +1140,17 @@ export function useMusicPlayer({ onToast }: UseMusicPlayerOptions) {
     offlineMode,
     savedTracks,
     onlineLibrary,
+    favoriteIds,
     modeLabel,
     setWaveTheme,
+    setBgEffect,
+    setAccentColor,
+    setVolume,
+    setEqPreset,
+    setPlaybackRate,
+    setSleepTimer,
+    toggleFavorite,
+    removeSongAt,
     loadSong: (idx: number, autoPlay = true) => loadSongInternal(idx, autoPlay),
     playFromSource,
     togglePlay,
@@ -759,6 +1162,7 @@ export function useMusicPlayer({ onToast }: UseMusicPlayerOptions) {
     toggleShuffle,
     cycleRepeat,
     addOfflineFiles,
+    addExternalLinkTrack,
     clearOfflineTracks,
     switchToOfflineSaved,
     switchToOnline,

@@ -3,15 +3,18 @@ import {
   BatteryCharging,
   Disc3,
   ListMusic,
+  LogOut,
   MessageCircle,
   SlidersHorizontal,
+  Timer,
 } from 'lucide-react';
 import {
   WatchMetricsProvider,
   useWatchMetrics,
 } from '../context/WatchMetricsContext';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
-import { WatchTab } from '../types/music';
+import { AccentColor, WatchTab } from '../types/music';
+import { ACCENT_THEMES } from '../utils/musicUtils';
 
 interface WatchShellProps {
   activeTab: WatchTab;
@@ -20,6 +23,11 @@ interface WatchShellProps {
   chatUnread: number;
   round: boolean;
   toast: string | null;
+  accentColor?: AccentColor;
+  listenTogetherActive?: boolean;
+  listenTogetherRoomId?: string | null;
+  onLeaveListenTogether?: () => void;
+  sleepTimerActive?: boolean;
   children: React.ReactNode;
 }
 
@@ -31,9 +39,27 @@ const WatchShellInner: React.FC<{
   offlineMode: boolean;
   chatUnread: number;
   toast: string | null;
+  accentColor: AccentColor;
+  listenTogetherActive: boolean;
+  listenTogetherRoomId: string | null;
+  onLeaveListenTogether?: () => void;
+  sleepTimerActive: boolean;
   children: React.ReactNode;
-}> = ({ activeTab, onChangeTab, offlineMode, chatUnread, toast, children }) => {
+}> = ({
+  activeTab,
+  onChangeTab,
+  offlineMode,
+  chatUnread,
+  toast,
+  accentColor,
+  listenTogetherActive,
+  listenTogetherRoomId,
+  onLeaveListenTogether,
+  sleepTimerActive,
+  children,
+}) => {
   const m = useWatchMetrics();
+  const [confirmLeaveRoom, setConfirmLeaveRoom] = useState(false);
   const isOnline = useOnlineStatus();
   const [clockText, setClockText] = useState('');
   const [battery, setBattery] = useState<{ level: number; charging: boolean } | null>(
@@ -156,25 +182,49 @@ const WatchShellInner: React.FC<{
         }}
       >
         {m.showHeaderBrand && (
-          <span
-            className="font-bold tracking-tight text-white/90 whitespace-nowrap truncate"
-            style={{ fontSize: m.tier === 'micro' ? 10 : m.tier === 'large' ? 13 : 11 }}
-          >
-            1chai65
-            <span className="text-zinc-500 font-normal mx-1">·</span>
-            <span
-              className="text-zinc-400 font-medium"
+          listenTogetherActive && activeTab === 'player' ? (
+            <button
+              type="button"
+              data-no-swipe="true"
+              onClick={() => setConfirmLeaveRoom(true)}
+              aria-label="Chạm để rời phòng nghe chung"
+              title="Chạm để thoát phòng nghe chung"
+              className="inline-flex items-center gap-1 font-semibold text-emerald-300 bg-emerald-500/15 border border-emerald-400/40 rounded-full px-2 py-0.5 hover:bg-emerald-500/25 active:scale-95 transition-all cursor-pointer whitespace-nowrap truncate max-w-[62%]"
               style={{ fontSize: m.tier === 'micro' ? 9 : m.tier === 'large' ? 11.5 : 10 }}
             >
-              {offlineMode ? 'Offline' : 'Online'}
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399] animate-pulse shrink-0" />
+              <span className="truncate">
+                {m.tier === 'micro' ? 'Nghe chung' : 'Đang nghe chung'}
+              </span>
+            </button>
+          ) : (
+            <span
+              className="font-bold tracking-tight text-white/90 whitespace-nowrap truncate"
+              style={{ fontSize: m.tier === 'micro' ? 10 : m.tier === 'large' ? 13 : 11 }}
+            >
+              1chai65
+              <span className="text-zinc-500 font-normal mx-1">·</span>
+              <span
+                className="text-zinc-400 font-medium"
+                style={{ fontSize: m.tier === 'micro' ? 9 : m.tier === 'large' ? 11.5 : 10 }}
+              >
+                {offlineMode ? 'Offline' : 'Online'}
+              </span>
             </span>
-          </span>
+          )
         )}
 
         <div
           className="flex items-center gap-1.5 font-mono-num font-semibold text-zinc-200 shrink-0"
           style={{ fontSize: m.tier === 'micro' ? 10 : m.tier === 'large' ? 12.5 : 11 }}
         >
+          {sleepTimerActive && activeTab === 'player' && (
+            <Timer
+              aria-label="Đang hẹn giờ tắt nhạc"
+              className="text-[#ff85b8] shrink-0"
+              style={{ width: m.tier === 'micro' ? 11 : 13, height: m.tier === 'micro' ? 11 : 13 }}
+            />
+          )}
           <span>{clockText}</span>
           {battery && (
             <span className="inline-flex items-center gap-0.5 text-zinc-400" style={{ fontSize: m.tier === 'micro' ? 9 : 10 }}>
@@ -217,6 +267,60 @@ const WatchShellInner: React.FC<{
         </div>
       )}
 
+      {/* Quick Exit Listen-Together Confirmation Modal */}
+      {confirmLeaveRoom && listenTogetherActive && (
+        <div
+          className="absolute inset-0 z-[120] bg-black/82 backdrop-blur-sm flex items-center justify-center p-3"
+          data-no-swipe="true"
+          onClick={() => setConfirmLeaveRoom(false)}
+        >
+          <div
+            className="w-full max-w-[270px] rounded-2xl glass-surface border border-white/15 p-3.5 text-center space-y-2.5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mx-auto w-9 h-9 rounded-full bg-gradient-to-br from-red-500/25 to-orange-500/25 border border-red-400/50 flex items-center justify-center">
+              <LogOut className="w-4 h-4 text-red-400" />
+            </div>
+            <div className="space-y-1">
+              <p
+                className="font-bold text-white leading-tight"
+                style={{ fontSize: m.tier === 'micro' ? 12 : 13.5 }}
+              >
+                Rời phòng nghe chung?
+              </p>
+              <p
+                className="text-zinc-400 leading-snug"
+                style={{ fontSize: m.tier === 'micro' ? 10 : 11 }}
+              >
+                Ngắt đồng bộ
+                {listenTogetherRoomId ? ` phòng ID ${listenTogetherRoomId}` : ''} để quay về nghe độc lập.
+              </p>
+            </div>
+            <div className="flex items-center gap-2 pt-0.5">
+              <button
+                type="button"
+                onClick={() => setConfirmLeaveRoom(false)}
+                className="flex-1 rounded-xl bg-zinc-800/95 border border-white/15 text-zinc-200 font-semibold cursor-pointer active:scale-95"
+                style={{ height: m.tier === 'micro' ? 32 : 36, fontSize: m.tier === 'micro' ? 10.5 : 11.5 }}
+              >
+                Ở lại
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmLeaveRoom(false);
+                  onLeaveListenTogether?.();
+                }}
+                className="flex-1 rounded-xl bg-gradient-to-r from-red-500 to-orange-500 border border-red-300/60 text-white font-bold cursor-pointer active:scale-95 shadow-[0_0_12px_rgba(239,68,68,0.5)]"
+                style={{ height: m.tier === 'micro' ? 32 : 36, fontSize: m.tier === 'micro' ? 10.5 : 11.5 }}
+              >
+                Rời phòng
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Auto-scaled Bottom Watch Dock */}
       <nav
         aria-label="Điều hướng đồng hồ"
@@ -246,9 +350,12 @@ const WatchShellInner: React.FC<{
               }}
               aria-label={item.label}
               className={`relative flex flex-col items-center justify-center rounded-xl transition-colors cursor-pointer gap-0.5 ${
-                isActive ? 'text-[#ff2e88]' : 'text-zinc-400 hover:text-zinc-200'
+                isActive ? '' : 'text-zinc-400 hover:text-zinc-200'
               }`}
-              style={{ height: m.dockHeight - 6 }}
+              style={{
+                height: m.dockHeight - 6,
+                ...(isActive ? { color: ACCENT_THEMES[accentColor].hex } : {}),
+              }}
             >
               <span className="relative">
                 <Icon
@@ -278,6 +385,11 @@ const WatchShellInner: React.FC<{
 
 export const WatchShell: React.FC<WatchShellProps> = ({
   round,
+  accentColor = 'pink',
+  listenTogetherActive = false,
+  listenTogetherRoomId = null,
+  onLeaveListenTogether,
+  sleepTimerActive = false,
   children,
   ...rest
 }) => {
@@ -301,7 +413,16 @@ export const WatchShell: React.FC<WatchShellProps> = ({
   return (
     <div ref={rootRef} className="w-full h-full">
       <WatchMetricsProvider width={size.w} height={size.h} round={round}>
-        <WatchShellInner {...rest}>{children}</WatchShellInner>
+        <WatchShellInner
+          accentColor={accentColor}
+          listenTogetherActive={listenTogetherActive}
+          listenTogetherRoomId={listenTogetherRoomId}
+          onLeaveListenTogether={onLeaveListenTogether}
+          sleepTimerActive={sleepTimerActive}
+          {...rest}
+        >
+          {children}
+        </WatchShellInner>
       </WatchMetricsProvider>
     </div>
   );

@@ -1,8 +1,8 @@
-import React, { useMemo, useRef, useState } from 'react';
-import { Music, Search, Trash2, X } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Heart, Music, Plus, Search, Trash2, X } from 'lucide-react';
 import { useWatchMetrics } from '../context/WatchMetricsContext';
-import { SavedTrack, Song } from '../types/music';
-import { THUMB_GRADIENTS, cleanSongTitle } from '../utils/musicUtils';
+import { AccentColor, SavedTrack, Song } from '../types/music';
+import { ACCENT_THEMES, THUMB_GRADIENTS, cleanSongTitle } from '../utils/musicUtils';
 
 interface WatchPlaylistViewProps {
   songs: Song[];
@@ -12,22 +12,28 @@ interface WatchPlaylistViewProps {
   offlineMode: boolean;
   savedTracks: SavedTrack[];
   scStatus: 'loading' | 'ready' | 'error';
+  accentColor: AccentColor;
+  favoriteIds: string[];
   onSelectSong: (idx: number) => void;
   onSelectSearchResult: (source: 'online' | 'offline', index: number) => void;
   onSwitchOnline: () => void;
   onSwitchOffline: () => void;
   onPickOfflineFiles: () => void;
   onClearOffline: () => void;
+  onToggleFavorite: (key: string) => void;
+  onDeleteSong: (idx: number) => void;
 }
 
-interface SearchItem {
+interface DisplayRow {
   key: string;
+  favKey: string;
   source: 'online' | 'offline';
   index: number;
   title: string;
-  fullTitle: string;
   artist: string;
   duration: string;
+  isCurrent: boolean;
+  canDelete: boolean;
 }
 
 function normalizeSearch(str: string): string {
@@ -40,6 +46,10 @@ function normalizeSearch(str: string): string {
     .trim();
 }
 
+export function getSongFavKey(fullTitle: string, fallbackTitle: string): string {
+  return (fullTitle || fallbackTitle).trim().toLowerCase();
+}
+
 export const WatchPlaylistView: React.FC<WatchPlaylistViewProps> = ({
   songs,
   onlineSongs,
@@ -48,18 +58,24 @@ export const WatchPlaylistView: React.FC<WatchPlaylistViewProps> = ({
   offlineMode,
   savedTracks,
   scStatus,
+  accentColor,
+  favoriteIds,
   onSelectSong,
   onSelectSearchResult,
   onSwitchOnline,
   onSwitchOffline,
   onPickOfflineFiles,
   onClearOffline,
+  onToggleFavorite,
+  onDeleteSong,
 }) => {
   const m = useWatchMetrics();
+  const theme = ACCENT_THEMES[accentColor];
   const [confirmClear, setConfirmClear] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const [filterMode, setFilterMode] = useState<'all' | 'fav'>('all');
+
+  const favSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
 
   const handleOfflineClick = () => {
     if (!offlineMode && savedTracks.length > 0) {
@@ -69,340 +85,432 @@ export const WatchPlaylistView: React.FC<WatchPlaylistViewProps> = ({
     }
   };
 
-  const toggleSearch = () => {
-    setSearchOpen((prev) => {
-      const next = !prev;
-      if (next) {
-        setTimeout(() => searchInputRef.current?.focus(), 60);
-      } else {
-        setQuery('');
-      }
-      return next;
-    });
-  };
+  const isSearching = query.trim().length > 0;
 
-  // Unified search across both Online (SoundCloud) and Offline (saved IndexedDB tracks)
-  const searchResults = useMemo<SearchItem[]>(() => {
+  const rows = useMemo<DisplayRow[]>(() => {
     const q = normalizeSearch(query);
-    if (!q) return [];
 
-    const combined: SearchItem[] = [];
+    if (isSearching) {
+      const combined: DisplayRow[] = [];
 
-    onlineSongs.forEach((song, idx) => {
-      const haystack = normalizeSearch(
-        `${song.title} ${song.fullTitle} ${song.artist}`,
-      );
-      if (haystack.includes(q)) {
+      onlineSongs.forEach((song, idx) => {
+        const hay = normalizeSearch(`${song.title} ${song.fullTitle} ${song.artist}`);
+        if (!hay.includes(q)) return;
+        const favKey = getSongFavKey(song.fullTitle, song.title);
+        if (filterMode === 'fav' && !favSet.has(favKey)) return;
         combined.push({
           key: `on-${song.id}-${idx}`,
+          favKey,
           source: 'online',
           index: idx,
           title: song.title,
-          fullTitle: song.fullTitle,
-          artist: song.artist,
+          artist: song.artist || 'Online',
           duration: song.duration,
+          isCurrent: !offlineMode && idx === currentIndex,
+          canDelete: !offlineMode,
         });
-      }
-    });
+      });
 
-    savedTracks.forEach((track, idx) => {
-      const rawName = track.name.replace(/\.[^/.]+$/, '');
-      const cleanTitle = cleanSongTitle(rawName);
-      const haystack = normalizeSearch(`${cleanTitle} ${rawName} offline`);
-      if (haystack.includes(q)) {
+      savedTracks.forEach((track, idx) => {
+        const rawName = track.name.replace(/\.[^/.]+$/, '');
+        const cleanTitle = cleanSongTitle(rawName);
+        const hay = normalizeSearch(`${cleanTitle} ${rawName} offline`);
+        if (!hay.includes(q)) return;
+        const favKey = getSongFavKey(rawName, cleanTitle);
+        if (filterMode === 'fav' && !favSet.has(favKey)) return;
         combined.push({
           key: `off-${track.id ?? idx}-${idx}`,
+          favKey,
           source: 'offline',
           index: idx,
           title: cleanTitle,
-          fullTitle: rawName,
-          artist: 'Nhạc offline',
+          artist: 'Offline',
           duration: '--:--',
+          isCurrent: offlineMode && idx === currentIndex,
+          canDelete: offlineMode,
         });
-      }
-    });
+      });
 
-    return combined;
-  }, [onlineSongs, query, savedTracks]);
+      return combined;
+    }
 
-  const isSearching = searchOpen && query.trim().length > 0;
-  const ctrlH = m.tier === 'micro' ? 30 : m.tier === 'large' ? 40 : 34;
+    const mapped = songs.map<DisplayRow>((song, idx) => ({
+      key: `${song.id}-${idx}`,
+      favKey: getSongFavKey(song.fullTitle, song.title),
+      source: offlineMode ? 'offline' : 'online',
+      index: idx,
+      title: song.title,
+      artist: song.artist,
+      duration: song.duration,
+      isCurrent: idx === currentIndex,
+      canDelete: true,
+    }));
+
+    return filterMode === 'fav' ? mapped.filter((r) => favSet.has(r.favKey)) : mapped;
+  }, [
+    currentIndex,
+    favSet,
+    filterMode,
+    isSearching,
+    offlineMode,
+    onlineSongs,
+    query,
+    savedTracks,
+    songs,
+  ]);
+
+  const favCountInActive = useMemo(() => {
+    return songs.reduce(
+      (acc, song) => acc + (favSet.has(getSongFavKey(song.fullTitle, song.title)) ? 1 : 0),
+      0,
+    );
+  }, [favSet, songs]);
+
+  const ctrlH = m.tier === 'micro' ? 28 : m.tier === 'large' ? 34 : 31;
+  const thumbSize = m.tier === 'micro' ? 24 : m.tier === 'large' ? 32 : 28;
+  const isMicro = m.tier === 'micro';
 
   return (
     <div
       className="relative flex flex-col h-full w-full"
       style={{ paddingLeft: m.padX, paddingRight: m.padX }}
-      data-no-swipe={searchOpen ? 'true' : undefined}
+      data-no-swipe="true"
     >
-      {/* Top source segmented switcher + Search button */}
-      <div className="flex items-center gap-1.5 pb-1.5 shrink-0">
-        <div className="flex flex-1 min-w-0 p-0.5 rounded-xl bg-zinc-900 border border-white/10">
+      {/* Top Toolbar: Rounded search bar + 2 quick filter buttons (Tất cả / Yêu thích ♥) */}
+      <div className="flex items-center gap-1 pb-1.5 shrink-0">
+        <div className="relative flex items-center flex-1 min-w-0">
+          <Search
+            className="absolute left-2 w-3 h-3 text-zinc-400 pointer-events-none"
+          />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={isMicro ? 'Tìm...' : 'Tìm bài hát...'}
+            className="w-full rounded-full glass-surface pl-6.5 pr-5 text-white placeholder:text-zinc-500 focus:outline-none border border-white/15 focus:border-white/35 transition-colors"
+            style={{
+              height: ctrlH,
+              fontSize: isMicro ? 10 : m.tier === 'large' ? 12 : 11,
+              paddingLeft: 24,
+            }}
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery('')}
+              aria-label="Xóa tìm kiếm"
+              className="absolute right-1.5 text-zinc-400 hover:text-white cursor-pointer"
+            >
+              <X className="w-3 h-3" />
+            </button>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setFilterMode('all')}
+          className={`px-2 rounded-full font-semibold whitespace-nowrap shrink-0 active:scale-95 transition-all cursor-pointer border ${
+            filterMode === 'all'
+              ? 'border-transparent'
+              : 'glass-surface border-white/10 text-zinc-300 hover:text-white'
+          }`}
+          style={{
+            height: ctrlH,
+            fontSize: isMicro ? 9.5 : 10.5,
+            ...(filterMode === 'all'
+              ? {
+                  backgroundColor: theme.hex,
+                  color: theme.contrastText,
+                  boxShadow: `0 0 10px ${theme.glow}`,
+                }
+              : undefined),
+          }}
+        >
+          Tất cả
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setFilterMode('fav')}
+          className={`px-2 rounded-full font-semibold whitespace-nowrap shrink-0 flex items-center gap-0.5 active:scale-95 transition-all cursor-pointer border ${
+            filterMode === 'fav'
+              ? 'border-transparent'
+              : 'glass-surface border-white/10 text-zinc-300 hover:text-white'
+          }`}
+          style={{
+            height: ctrlH,
+            fontSize: isMicro ? 9.5 : 10.5,
+            ...(filterMode === 'fav'
+              ? {
+                  backgroundColor: '#ff2e88',
+                  color: '#ffffff',
+                  boxShadow: '0 0 10px rgba(255,46,136,0.55)',
+                }
+              : undefined),
+          }}
+          aria-label="Lọc bài hát yêu thích"
+        >
+          <span className="truncate">{isMicro ? '' : 'Yêu thích'}</span>
+          <Heart
+            className={`${isMicro ? 'w-3 h-3' : 'w-2.5 h-2.5'} ${
+              filterMode === 'fav' || favCountInActive > 0
+                ? 'fill-current text-white'
+                : ''
+            }`}
+          />
+        </button>
+      </div>
+
+      {/* Slim Source Switcher + Count Row */}
+      <div
+        className="flex items-center justify-between gap-1 pb-1.5 shrink-0"
+        style={{ fontSize: isMicro ? 9 : 10.5 }}
+      >
+        <div className="flex items-center gap-1 min-w-0">
           <button
             type="button"
             onClick={onSwitchOnline}
-            className={`flex-1 rounded-[10px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+            className={`px-2 py-0.5 rounded-full font-semibold cursor-pointer transition-colors ${
               !offlineMode
-                ? 'bg-[#ff2e88] text-white'
-                : 'text-zinc-400 hover:text-white'
+                ? 'bg-white/15 text-white border border-white/25'
+                : 'text-zinc-400 hover:text-white border border-transparent'
             }`}
-            style={{
-              height: ctrlH,
-              fontSize: m.tier === 'micro' ? 10 : m.tier === 'large' ? 12.5 : 11,
-            }}
           >
             Online
           </button>
           <button
             type="button"
             onClick={handleOfflineClick}
-            className={`flex-1 rounded-[10px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+            className={`px-2 py-0.5 rounded-full font-semibold cursor-pointer transition-colors whitespace-nowrap ${
               offlineMode
-                ? 'bg-cyan-500 text-black'
-                : 'text-zinc-400 hover:text-white'
+                ? 'bg-cyan-500/25 text-cyan-300 border border-cyan-400/40'
+                : 'text-zinc-400 hover:text-white border border-transparent'
             }`}
-            style={{
-              height: ctrlH,
-              fontSize: m.tier === 'micro' ? 10 : m.tier === 'large' ? 12.5 : 11,
-            }}
           >
             {savedTracks.length ? `Offline (${savedTracks.length})` : 'Offline'}
           </button>
-        </div>
-
-        <button
-          type="button"
-          onClick={toggleSearch}
-          aria-label="Tìm kiếm bài hát"
-          title="Tìm kiếm cả online và offline"
-          className={`rounded-xl flex items-center justify-center shrink-0 active:scale-95 transition-colors cursor-pointer ${
-            searchOpen
-              ? 'bg-[#ff2e88] text-white'
-              : 'bg-white/10 text-white hover:bg-white/20'
-          }`}
-          style={{ width: ctrlH + 4, height: ctrlH + 4 }}
-        >
-          {searchOpen ? (
-            <X className={m.tier === 'micro' ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
-          ) : (
-            <Search className={m.tier === 'micro' ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
-          )}
-        </button>
-
-        {offlineMode && savedTracks.length > 0 && (
           <button
             type="button"
-            onClick={() => setConfirmClear(true)}
-            aria-label="Xóa nhạc offline"
-            title="Xóa nhạc offline đã lưu"
-            className="rounded-xl bg-red-500/15 text-red-400 flex items-center justify-center shrink-0 active:scale-95 cursor-pointer"
-            style={{ width: ctrlH + 4, height: ctrlH + 4 }}
+            onClick={onPickOfflineFiles}
+            aria-label="Thêm nhạc từ máy"
+            title="Thêm file MP3/nhạc offline"
+            className="w-5 h-5 rounded-full glass-surface text-zinc-200 flex items-center justify-center active:scale-95 cursor-pointer shrink-0"
           >
-            <Trash2 className={m.tier === 'micro' ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
+            <Plus className="w-3 h-3" />
           </button>
-        )}
-      </div>
-
-      {/* Expandable Unified Search Bar */}
-      {searchOpen && (
-        <div className="relative flex items-center pb-1.5 shrink-0" data-no-swipe="true">
-          <Search className="absolute left-2.5 w-3.5 h-3.5 text-zinc-400 pointer-events-none" />
-          <input
-            ref={searchInputRef}
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Tìm online & offline..."
-            className="w-full rounded-xl bg-zinc-900 border border-white/15 pl-8 pr-7 text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#ff2e88]"
-            style={{ height: ctrlH + 2, fontSize: m.bodyPx }}
-          />
-          {query && (
+          {offlineMode && savedTracks.length > 0 && (
             <button
               type="button"
-              onClick={() => setQuery('')}
-              aria-label="Xóa từ khóa"
-              className="absolute right-2 text-zinc-400 hover:text-white cursor-pointer"
+              onClick={() => setConfirmClear(true)}
+              aria-label="Xóa tất cả nhạc offline"
+              title="Xóa tất cả nhạc offline"
+              className="w-5 h-5 rounded-full bg-red-500/15 text-red-400 flex items-center justify-center active:scale-95 cursor-pointer shrink-0"
             >
-              <X className="w-3.5 h-3.5" />
+              <Trash2 className="w-2.5 h-2.5" />
             </button>
           )}
         </div>
-      )}
 
-      {/* Quiet metadata header */}
-      <div
-        className="flex items-center justify-between px-1 pb-1.5 text-zinc-400 shrink-0"
-        style={{ fontSize: m.tier === 'micro' ? 9.5 : 11 }}
-      >
-        <span>
-          {isSearching
-            ? 'Kết quả online & offline'
-            : offlineMode
-              ? 'Nhạc đã lưu'
-              : 'SoundCloud'}
-        </span>
-        <span className="font-mono-num">
-          {isSearching
-            ? `${searchResults.length} bài`
-            : songs.length > 0
-              ? `${currentIndex + 1} / ${songs.length}`
-              : '0 / 0'}
+        <span className="font-mono-num text-zinc-400 shrink-0">
+          {rows.length > 0
+            ? isSearching || filterMode === 'fav'
+              ? `${rows.length} bài`
+              : `${currentIndex + 1}/${songs.length}`
+            : '0 bài'}
         </span>
       </div>
 
-      {/* Scrollable auto-scaled touch rows */}
-      <div className="flex-1 min-h-0 watch-scroll pr-0.5 space-y-1 pb-2">
-        {isSearching ? (
-          searchResults.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-full text-center px-3 gap-1.5">
-              <Search className="w-5 h-5 text-zinc-600" />
-              <p className="text-zinc-400" style={{ fontSize: m.bodyPx }}>
-                Không tìm thấy "{query.trim()}"
-              </p>
-            </div>
-          ) : (
-            searchResults.map((item, rIdx) => {
-              const isCurrent =
-                (item.source === 'offline') === offlineMode &&
-                item.index === currentIndex;
-              const bg = THUMB_GRADIENTS[rIdx % THUMB_GRADIENTS.length];
-              const thumbSize = m.tier === 'micro' ? 24 : m.tier === 'large' ? 32 : 28;
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => onSelectSearchResult(item.source, item.index)}
-                  className={`w-full flex items-center gap-2 rounded-2xl px-2 text-left transition-colors cursor-pointer ${
-                    isCurrent
-                      ? 'bg-zinc-800/90 text-white'
-                      : 'bg-zinc-950 text-zinc-200 hover:bg-zinc-900 active:bg-zinc-800'
-                  }`}
-                  style={{ minHeight: m.rowMinH, paddingTop: 6, paddingBottom: 6 }}
-                >
-                  <div
-                    className="rounded-lg flex items-center justify-center font-bold text-white shrink-0"
-                    style={{ width: thumbSize, height: thumbSize, background: bg }}
-                  >
-                    <span className="text-[11px]">♪</span>
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div
-                      className={`truncate font-medium ${
-                        isCurrent ? 'text-[#ff70ae]' : 'text-white'
-                      }`}
-                      style={{ fontSize: m.bodyPx }}
-                    >
-                      {item.title}
-                    </div>
-                    <div
-                      className="truncate text-zinc-400"
-                      style={{ fontSize: m.tier === 'large' ? 11 : 10 }}
-                    >
-                      <span
-                        className={
-                          item.source === 'offline'
-                            ? 'text-cyan-400 font-semibold'
-                            : 'text-pink-400 font-semibold'
-                        }
-                      >
-                        {item.source === 'offline' ? 'Offline' : 'Online'}
-                      </span>
-                      {item.artist ? ` · ${item.artist}` : ''}
-                    </div>
-                  </div>
-                </button>
-              );
-            })
-          )
-        ) : songs.length === 0 ? (
+      {/* Scrollable Glass Song Cards */}
+      <div className="flex-1 min-h-0 watch-scroll pr-0.5 space-y-1.5 pb-2">
+        {rows.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-center px-3 gap-2">
-            <Music className="w-6 h-6 text-zinc-600" />
-            <p
-              className="text-zinc-400 leading-snug"
-              style={{ fontSize: m.bodyPx }}
-            >
-              {offlineMode
-                ? 'Chưa có bài nhạc offline nào.'
-                : scStatus === 'error'
-                  ? 'Không tải được danh sách SoundCloud.'
-                  : 'Đang kết nối playlist...'}
+            {filterMode === 'fav' ? (
+              <Heart className="w-6 h-6 text-zinc-600" />
+            ) : isSearching ? (
+              <Search className="w-5 h-5 text-zinc-600" />
+            ) : (
+              <Music className="w-6 h-6 text-zinc-600" />
+            )}
+            <p className="text-zinc-400 leading-snug" style={{ fontSize: m.bodyPx }}>
+              {isSearching
+                ? `Không tìm thấy "${query.trim()}"`
+                : filterMode === 'fav'
+                  ? 'Chưa có bài yêu thích nào. Chạm ♥ để lưu!'
+                  : offlineMode
+                    ? 'Chưa có bài nhạc offline nào.'
+                    : scStatus === 'error'
+                      ? 'Không tải được danh sách SoundCloud.'
+                      : 'Đang kết nối playlist...'}
             </p>
-            <button
-              type="button"
-              onClick={onPickOfflineFiles}
-              className="mt-1 px-3 py-2 rounded-xl bg-cyan-500/20 text-cyan-300 font-semibold active:scale-95 cursor-pointer"
-              style={{ fontSize: m.tier === 'micro' ? 10.5 : 11.5 }}
-            >
-              Chọn nhạc trong máy
-            </button>
+            {!isSearching && filterMode === 'all' && (
+              <button
+                type="button"
+                onClick={onPickOfflineFiles}
+                className="mt-1 px-3 py-1.5 rounded-full bg-cyan-500/20 border border-cyan-400/35 text-cyan-300 font-semibold active:scale-95 cursor-pointer"
+                style={{ fontSize: isMicro ? 10 : 11 }}
+              >
+                Chọn nhạc trong máy
+              </button>
+            )}
           </div>
         ) : (
-          songs.map((song, idx) => {
-            const active = idx === currentIndex;
-            const bg = THUMB_GRADIENTS[idx % THUMB_GRADIENTS.length];
-            const thumbSize = m.tier === 'micro' ? 24 : m.tier === 'large' ? 32 : 28;
+          rows.map((item, rIdx) => {
+            const bg = THUMB_GRADIENTS[item.index % THUMB_GRADIENTS.length];
+            const isFav = favSet.has(item.favKey);
             return (
-              <button
-                key={song.id}
-                type="button"
-                onClick={() => onSelectSong(idx)}
-                className={`w-full flex items-center gap-2 rounded-2xl px-2 text-left transition-colors cursor-pointer ${
-                  active
-                    ? 'bg-zinc-800/90 text-white'
-                    : 'bg-zinc-950 text-zinc-200 hover:bg-zinc-900 active:bg-zinc-800'
+              <div
+                key={item.key}
+                role="button"
+                tabIndex={0}
+                onClick={() => {
+                  if (isSearching) {
+                    onSelectSearchResult(item.source, item.index);
+                  } else {
+                    onSelectSong(item.index);
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    if (isSearching) {
+                      onSelectSearchResult(item.source, item.index);
+                    } else {
+                      onSelectSong(item.index);
+                    }
+                  }
+                }}
+                className={`w-full flex items-center gap-2 rounded-2xl px-2 text-left transition-all cursor-pointer border ${
+                  item.isCurrent
+                    ? 'bg-white/[0.08] text-white'
+                    : 'bg-white/[0.035] border-white/[0.08] text-zinc-200 hover:bg-white/[0.07] active:bg-white/[0.11]'
                 }`}
-                style={{ minHeight: m.rowMinH, paddingTop: 6, paddingBottom: 6 }}
+                style={{
+                  minHeight: m.rowMinH,
+                  paddingTop: 6,
+                  paddingBottom: 6,
+                  ...(item.isCurrent
+                    ? {
+                        borderColor: `${theme.hex}aa`,
+                        boxShadow: `0 0 12px ${theme.softBg}, inset 0 0 10px ${theme.softBg}`,
+                      }
+                    : undefined),
+                }}
               >
+                {/* Left Disc / Index / 3 Bouncing Mini EQ Bars */}
                 <div
                   className="rounded-lg flex items-center justify-center font-bold text-white shrink-0"
-                  style={{ width: thumbSize, height: thumbSize, background: bg }}
+                  style={{
+                    width: thumbSize,
+                    height: thumbSize,
+                    background: item.isCurrent ? theme.hex : bg,
+                    color: item.isCurrent ? theme.contrastText : '#ffffff',
+                    boxShadow: item.isCurrent ? `0 0 10px ${theme.glow}` : undefined,
+                  }}
                 >
-                  {active && isPlaying ? (
+                  {item.isCurrent && isPlaying ? (
                     <span className="inline-flex items-end gap-[2px] h-3">
-                      <span className="w-[2px] h-3 bg-white eq-bar" />
                       <span
-                        className="w-[2px] h-3 bg-white eq-bar"
-                        style={{ animationDelay: '0.18s' }}
+                        className="w-[2px] h-3 rounded-full eq-bar"
+                        style={{ backgroundColor: theme.contrastText }}
                       />
                       <span
-                        className="w-[2px] h-3 bg-white eq-bar"
-                        style={{ animationDelay: '0.36s' }}
+                        className="w-[2px] h-3 rounded-full eq-bar"
+                        style={{
+                          backgroundColor: theme.contrastText,
+                          animationDelay: '0.18s',
+                        }}
+                      />
+                      <span
+                        className="w-[2px] h-3 rounded-full eq-bar"
+                        style={{
+                          backgroundColor: theme.contrastText,
+                          animationDelay: '0.36s',
+                        }}
                       />
                     </span>
                   ) : (
                     <span className="font-mono-num text-[10px]">
-                      {String(idx + 1).padStart(2, '0')}
+                      {String(isSearching ? rIdx + 1 : item.index + 1).padStart(2, '0')}
                     </span>
                   )}
                 </div>
 
+                {/* Title + Meta */}
                 <div className="flex-1 min-w-0">
                   <div
-                    className={`truncate font-medium ${
-                      active ? 'text-[#ff70ae]' : 'text-white'
-                    }`}
-                    style={{ fontSize: m.bodyPx }}
+                    className="truncate font-semibold"
+                    style={{
+                      fontSize: m.bodyPx,
+                      color: item.isCurrent ? theme.hex : '#ffffff',
+                    }}
                   >
-                    {song.title}
+                    {item.title}
                   </div>
-                  {song.artist && m.tier !== 'micro' && (
+                  {(item.artist || isSearching) && !isMicro && (
                     <div
                       className="truncate text-zinc-400"
-                      style={{ fontSize: m.tier === 'large' ? 11.5 : 10 }}
+                      style={{ fontSize: m.tier === 'large' ? 11 : 9.5 }}
                     >
-                      {song.artist}
+                      {isSearching && (
+                        <span
+                          className={
+                            item.source === 'offline'
+                              ? 'text-cyan-400 font-semibold mr-1'
+                              : 'text-pink-400 font-semibold mr-1'
+                          }
+                        >
+                          {item.source === 'offline' ? 'Offline' : 'Online'}
+                        </span>
+                      )}
+                      {item.artist}
+                      {item.duration && item.duration !== '--:--'
+                        ? `${item.artist ? ' · ' : ''}${item.duration}`
+                        : ''}
                     </div>
                   )}
                 </div>
 
-                {m.width >= 230 && (
-                  <span
-                    className="font-mono-num text-zinc-400 shrink-0"
-                    style={{ fontSize: m.tier === 'micro' ? 9.5 : 10.5 }}
+                {/* Right Action Icons: Heart ♥ & Trash Delete */}
+                <div className="flex items-center gap-0.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onToggleFavorite(item.favKey);
+                    }}
+                    aria-label={isFav ? 'Bỏ yêu thích' : 'Yêu thích bài hát'}
+                    className={`rounded-full flex items-center justify-center active:scale-90 transition-colors cursor-pointer ${
+                      isMicro ? 'w-6 h-6' : 'w-7 h-7'
+                    } ${
+                      isFav
+                        ? 'text-[#ff2e88] bg-[#ff2e88]/15'
+                        : 'text-zinc-400 hover:text-white hover:bg-white/10'
+                    }`}
                   >
-                    {song.duration}
-                  </span>
-                )}
-              </button>
+                    <Heart
+                      className={`${isMicro ? 'w-3 h-3' : 'w-3.5 h-3.5'} ${
+                        isFav ? 'fill-current' : ''
+                      }`}
+                    />
+                  </button>
+
+                  {item.canDelete && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onDeleteSong(item.index);
+                      }}
+                      aria-label={`Xóa ${item.title}`}
+                      className={`rounded-full flex items-center justify-center text-zinc-500 hover:text-red-400 hover:bg-red-500/15 active:scale-90 transition-colors cursor-pointer ${
+                        isMicro ? 'w-6 h-6' : 'w-7 h-7'
+                      }`}
+                    >
+                      <Trash2 className={isMicro ? 'w-3 h-3' : 'w-3.5 h-3.5'} />
+                    </button>
+                  )}
+                </div>
+              </div>
             );
           })
         )}

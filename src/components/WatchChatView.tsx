@@ -1,25 +1,59 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Crown,
+  Disc3,
   MessageCircle,
   Mic,
   Pause,
   Play,
+  Plus,
   Send,
   Smile,
   Trash2,
   UserPen,
-  Users,
   X,
 } from 'lucide-react';
 import { useWatchMetrics } from '../context/WatchMetricsContext';
 import {
+  AccentColor,
   ChatConnectionStatus,
   ChatEntry,
   ChatUser,
   PmThread,
 } from '../types/music';
 import { EMO_LIST, nickColor, parseEmoticons } from '../utils/chatUtils';
+import { ACCENT_THEMES } from '../utils/musicUtils';
+
+export const SONG_CARD_PREFIX = '[[SONG_CARD]]';
+
+export interface SongCardData {
+  title: string;
+  songIndex: number;
+  roomCode: string;
+}
+
+export function encodeSongCard(title: string, songIndex: number, roomCode: string): string {
+  const safeTitle = title.replace(/\|/g, ' ').slice(0, 90);
+  return `${SONG_CARD_PREFIX}${safeTitle}||${songIndex}||${roomCode}`;
+}
+
+export function parseSongCard(text: string): SongCardData | null {
+  if (!text.startsWith(SONG_CARD_PREFIX)) return null;
+  const raw = text.slice(SONG_CARD_PREFIX.length);
+  const parts = raw.split('||');
+  const title = (parts[0] || 'Bài hát').trim();
+  const parsedIdx = Number(parts[1]);
+  const songIndex = Number.isFinite(parsedIdx) && parsedIdx >= 0 ? Math.floor(parsedIdx) : 0;
+  const roomCode = (parts[2] || '').trim();
+  return { title, songIndex, roomCode };
+}
+
+const QUICK_REPLIES = [
+  { id: 'invite', label: '🎧 Nghe chung!', isInvite: true },
+  { id: 'chill', label: '🔥 Chill quá', isInvite: false },
+  { id: 'skip', label: '⏭️ Đổi bài', isInvite: false },
+  { id: 'heart', label: '❤️', isInvite: false },
+] as const;
 
 const VOICE_MAX_S = 60;
 const VOICE_MIN_MS = 800;
@@ -41,6 +75,7 @@ interface WatchChatViewProps {
   activeThread: string;
   onlineUsers: ChatUser[];
   roomUnread: number;
+  accentColor: AccentColor;
   onSend: (text: string) => boolean;
   onSendVoice: (dataUrl: string, durationSec: number, wave: string) => boolean;
   onChangeNick: (nick: string) => boolean;
@@ -50,6 +85,8 @@ interface WatchChatViewProps {
   onKickUser: (id: string, name: string) => void;
   onHoldMusic: () => boolean;
   onReleaseMusic: (held: boolean) => void;
+  onInviteListen: () => void;
+  onJoinSharedRoom: (roomCode: string, songIndex?: number) => void;
   onToast: (msg: string) => void;
 }
 
@@ -132,8 +169,8 @@ const VoiceBubble: React.FC<VoiceBubbleProps> = ({
           compact ? 'w-5 h-5' : 'w-6 h-6'
         } ${
           activePlaying
-            ? 'bg-cyan-400 text-black shadow-[0_0_10px_rgba(0,245,212,0.5)]'
-            : 'bg-[#ff2e88] text-white'
+            ? 'bg-[#ff2e88] text-white shadow-[0_0_10px_rgba(255,46,136,0.55)]'
+            : 'bg-[#00f5d4] text-black shadow-[0_0_10px_rgba(0,245,212,0.45)]'
         }`}
       >
         {activePlaying ? (
@@ -182,6 +219,7 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
   activeThread,
   onlineUsers,
   roomUnread,
+  accentColor,
   onSend,
   onSendVoice,
   onChangeNick,
@@ -191,9 +229,12 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
   onKickUser,
   onHoldMusic,
   onReleaseMusic,
+  onInviteListen,
+  onJoinSharedRoom,
   onToast,
 }) => {
   const m = useWatchMetrics();
+  const theme = ACCENT_THEMES[accentColor];
   const [draft, setDraft] = useState('');
   const [showEmoji, setShowEmoji] = useState(false);
   const [showUsers, setShowUsers] = useState(false);
@@ -662,8 +703,16 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
       data-no-swipe="true"
     >
       {/* Compact Chat Header */}
-      <div className="flex items-center justify-between gap-1.5 pb-1.5 border-b border-white/10 shrink-0">
-        <div className="flex items-center gap-1.5 min-w-0">
+      <div className="flex items-center justify-between gap-1 pb-1.5 border-b border-white/10 shrink-0">
+        <button
+          type="button"
+          onClick={() => {
+            setShowEmoji(false);
+            setShowUsers((v) => !v);
+          }}
+          aria-label="Danh sách đang online"
+          className="flex items-center gap-1.5 min-w-0 cursor-pointer text-left hover:opacity-90"
+        >
           <span
             className={`w-2 h-2 rounded-full shrink-0 ${dotColor}`}
             aria-label={
@@ -676,14 +725,16 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
           />
           <span
             className="font-bold text-white truncate"
-            style={{ fontSize: m.tier === 'micro' ? 11 : m.tier === 'large' ? 13.5 : 12 }}
+            style={{ fontSize: m.tier === 'micro' ? 10.5 : m.tier === 'large' ? 13 : 11.5 }}
           >
-            {activePm ? activePm.name : 'Phòng chat'}
+            {activePm
+              ? activePm.name
+              : `Phòng chat · ${onlineUsers.length} online`}
           </span>
           {isAdmin && (
             <Crown className="w-3 h-3 text-amber-300 shrink-0" aria-label="Admin" />
           )}
-        </div>
+        </button>
 
         <div className="flex items-center gap-1 shrink-0">
           <button
@@ -694,26 +745,24 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
             }}
             aria-label="Đổi tên hiển thị"
             title={`Tên: ${myNick}`}
-            className="w-7 h-7 rounded-lg glass-surface text-zinc-200 flex items-center justify-center active:scale-95 cursor-pointer"
+            className="w-6 h-6 rounded-full glass-surface text-zinc-200 flex items-center justify-center active:scale-95 cursor-pointer"
           >
-            <UserPen className="w-3.5 h-3.5" />
+            <UserPen className="w-3 h-3" />
           </button>
 
           <button
             type="button"
-            onClick={() => {
-              setShowEmoji(false);
-              setShowUsers((v) => !v);
+            onClick={onInviteListen}
+            aria-label="Gửi lời mời nghe chung"
+            className="h-6 px-2 rounded-full text-[9.5px] font-bold flex items-center gap-0.5 active:scale-95 cursor-pointer whitespace-nowrap"
+            style={{
+              background: `linear-gradient(135deg, #a855f7, ${theme.hex})`,
+              color: '#ffffff',
+              boxShadow: `0 0 10px ${theme.glow}`,
             }}
-            aria-label="Danh sách đang online"
-            className={`h-7 px-2 rounded-lg text-[10.5px] font-semibold flex items-center gap-1 cursor-pointer font-mono-num ${
-              showUsers
-                ? 'bg-purple-600 text-white'
-                : 'glass-surface text-purple-300'
-            }`}
           >
-            <Users className="w-3 h-3" />
-            <span>{onlineUsers.length}</span>
+            <Plus className="w-2.5 h-2.5" />
+            <span>Mời nghe</span>
           </button>
         </div>
       </div>
@@ -814,11 +863,55 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
                   {entry.ad ? '👑 ' : ''}
                   {entry.u}:
                 </span>
-                {entry.kind === 'msg' && (
+              {entry.kind === 'msg' && (() => {
+                const songCard = parseSongCard(entry.text);
+                if (songCard) {
+                  return (
+                    <div
+                      className="mt-1 p-2 rounded-xl glass-surface border flex items-center gap-2"
+                      style={{
+                        borderColor: `${theme.hex}55`,
+                        boxShadow: `0 0 12px ${theme.softBg}`,
+                      }}
+                    >
+                      <div
+                        className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 vinyl-spin"
+                        style={{
+                          background: `radial-gradient(circle, ${theme.hex} 0%, #111827 70%)`,
+                          boxShadow: `0 0 8px ${theme.glow}`,
+                        }}
+                      >
+                        <Disc3 className="w-4 h-4 text-white" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-[9.5px] text-zinc-400 leading-none mb-0.5">
+                          Đang nghe{songCard.roomCode ? ` · ID ${songCard.roomCode}` : ''}
+                        </div>
+                        <div className="text-[11px] font-bold text-white truncate">
+                          {songCard.title}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onJoinSharedRoom(songCard.roomCode, songCard.songIndex)}
+                        className="px-2 py-1 rounded-full text-[9.5px] font-bold whitespace-nowrap shrink-0 active:scale-95 cursor-pointer"
+                        style={{
+                          backgroundColor: theme.hex,
+                          color: theme.contrastText,
+                          boxShadow: `0 0 10px ${theme.glow}`,
+                        }}
+                      >
+                        Nghe cùng
+                      </button>
+                    </div>
+                  );
+                }
+                return (
                   <span>
                     <RichMessageText text={entry.text} />
                   </span>
-                )}
+                );
+              })()}
               </div>
 
               {entry.kind === 'voice' && entry.voiceUrl && (
@@ -860,10 +953,33 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
         </div>
       )}
 
+      {/* Quick-Reply Chip Bar */}
+      {!recording && (
+        <div className="flex items-center gap-1 pt-1 pb-0.5 overflow-x-auto no-scrollbar shrink-0">
+          {QUICK_REPLIES.map((chip) => (
+            <button
+              key={chip.id}
+              type="button"
+              onClick={() => {
+                if (chip.isInvite) {
+                  onInviteListen();
+                } else {
+                  onSend(chip.label);
+                }
+              }}
+              className="px-2 py-1 rounded-full glass-surface border border-white/12 text-zinc-200 hover:text-white hover:bg-white/12 active:scale-95 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              style={{ fontSize: m.tier === 'micro' ? 9.5 : 10.5 }}
+            >
+              {chip.label}
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* Composer / Zalo-style Hold-to-Record Bar */}
       <form
         onSubmit={handleSubmit}
-        className="flex items-center gap-1 pt-1 pb-0.5 shrink-0"
+        className="flex items-center gap-1 pt-0.5 pb-0.5 shrink-0"
       >
         {recording ? (
           <>
@@ -937,20 +1053,22 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
           </>
         ) : (
           <>
-            <button
-              type="button"
-              onClick={() => {
-                setShowUsers(false);
-                setShowEmoji((v) => !v);
-              }}
-              aria-label="Chọn biểu tượng cảm xúc"
-              className={`rounded-xl flex items-center justify-center shrink-0 cursor-pointer ${
-                showEmoji ? 'bg-purple-600 text-white' : 'glass-surface text-zinc-200'
-              }`}
-              style={{ width: btnSize, height: btnSize }}
-            >
-              <Smile className={m.tier === 'micro' ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
-            </button>
+            {m.tier !== 'micro' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setShowUsers(false);
+                  setShowEmoji((v) => !v);
+                }}
+                aria-label="Chọn biểu tượng cảm xúc"
+                className={`rounded-full flex items-center justify-center shrink-0 cursor-pointer ${
+                  showEmoji ? 'bg-purple-600 text-white' : 'glass-surface text-zinc-200'
+                }`}
+                style={{ width: btnSize - 2, height: btnSize }}
+              >
+                <Smile className="w-3.5 h-3.5" />
+              </button>
+            )}
 
             <input
               type="text"
@@ -958,36 +1076,34 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
               onChange={(e) => setDraft(e.target.value)}
               maxLength={300}
               placeholder={activePm ? `Nhắn ${activePm.name}...` : 'Nhắn tin...'}
-              className="flex-1 min-w-0 px-2 rounded-xl bg-zinc-900/90 border border-white/15 text-white placeholder:text-zinc-500 focus:outline-none focus:border-purple-400"
+              className="flex-1 min-w-0 px-2.5 rounded-full bg-zinc-900/90 border border-white/15 text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#00f5d4]"
               style={{ height: btnSize, fontSize: m.bodyPx }}
             />
 
-            {draft.trim() ? (
-              <button
-                type="submit"
-                aria-label="Gửi tin nhắn"
-                className="rounded-xl bg-[#ff2e88] text-white flex items-center justify-center shrink-0 active:scale-95 cursor-pointer"
-                style={{ width: btnSize, height: btnSize }}
-              >
-                <Send className={m.tier === 'micro' ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
-              </button>
-            ) : (
-              <button
-                type="button"
-                onPointerDown={handleMicPointerDown}
-                onPointerMove={handleMicPointerMove}
-                onPointerUp={() => handleMicUp(false)}
-                onPointerCancel={() => handleMicUp(true)}
-                onContextMenu={(e) => e.preventDefault()}
-                onClick={handleMicClick}
-                aria-label="Gửi tin nhắn thoại"
-                title="Giữ để ghi, thả để gửi, vuốt trái để hủy; chạm nhanh để khóa rảnh tay"
-                className="rounded-xl bg-cyan-500/20 border border-cyan-400/45 text-cyan-300 flex items-center justify-center shrink-0 active:scale-95 touch-none select-none cursor-pointer"
-                style={{ width: btnSize, height: btnSize }}
-              >
-                <Mic className={m.tier === 'micro' ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
-              </button>
-            )}
+            <button
+              type="button"
+              onPointerDown={handleMicPointerDown}
+              onPointerMove={handleMicPointerMove}
+              onPointerUp={() => handleMicUp(false)}
+              onPointerCancel={() => handleMicUp(true)}
+              onContextMenu={(e) => e.preventDefault()}
+              onClick={handleMicClick}
+              aria-label="Gửi tin nhắn thoại"
+              title="Giữ để ghi, thả để gửi, vuốt trái để hủy; chạm nhanh để khóa rảnh tay"
+              className="rounded-full bg-[#00f5d4]/20 border border-[#00f5d4]/50 text-[#00f5d4] flex items-center justify-center shrink-0 active:scale-95 touch-none select-none cursor-pointer shadow-[0_0_8px_rgba(0,245,212,0.25)]"
+              style={{ width: btnSize, height: btnSize }}
+            >
+              <Mic className={m.tier === 'micro' ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
+            </button>
+
+            <button
+              type="submit"
+              aria-label="Gửi tin nhắn"
+              className="rounded-full bg-[#ff2e88] text-white flex items-center justify-center shrink-0 active:scale-95 cursor-pointer shadow-[0_0_10px_rgba(255,46,136,0.45)]"
+              style={{ width: btnSize, height: btnSize }}
+            >
+              <Send className={m.tier === 'micro' ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
+            </button>
           </>
         )}
       </form>

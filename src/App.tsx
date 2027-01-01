@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DesktopStudioFrame } from './components/DesktopStudioFrame';
-import { WatchChatView } from './components/WatchChatView';
+import { PhoneQrSender } from './components/PhoneQrSender';
+import { WatchChatView, encodeSongCard } from './components/WatchChatView';
 import { WatchMenuView } from './components/WatchMenuView';
 import { WatchPlayerView } from './components/WatchPlayerView';
 import { WatchPlaylistView } from './components/WatchPlaylistView';
 import { WatchShell } from './components/WatchShell';
 import { useChat } from './hooks/useChat';
+import { RoomSyncPayload, useListenTogether } from './hooks/useListenTogether';
 import { useMusicPlayer } from './hooks/useMusicPlayer';
-import { WatchTab } from './types/music';
+import { useQrPeerSync } from './hooks/useQrPeerSync';
+import { AccentColor, BgEffect, WatchTab } from './types/music';
 import { requestAndroidPermissions } from './utils/androidPermissions';
 import { SOUNDCLOUD_EMBED_URL, WATCH_PRESETS } from './utils/musicUtils';
 
@@ -17,6 +20,12 @@ interface WakeLockSentinelLike {
 }
 
 export default function App() {
+  const [sendToPeerId, setSendToPeerId] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const raw = new URLSearchParams(window.location.search).get('sendTo')?.trim();
+    return raw ? raw : null;
+  });
+  const [qrSyncEnabled, setQrSyncEnabled] = useState(false);
   const [activeTab, setActiveTab] = useState<WatchTab>('player');
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -54,18 +63,214 @@ export default function App() {
   }, []);
 
   const player = useMusicPlayer({ onToast: showToast });
-  const chat = useChat({ active: activeTab === 'chat', onToast: showToast });
+  const chat = useChat({ active: !sendToPeerId && activeTab === 'chat', onToast: showToast });
+
+  const handleReceiveQrFiles = useCallback(
+    (files: File[]) => {
+      if (!files.length) return;
+      player.addOfflineFiles(files);
+      setActiveTab('player');
+    },
+    [player],
+  );
+
+  const handleReceiveQrLink = useCallback(
+    (url: string, title?: string) => {
+      player.addExternalLinkTrack(url, title);
+      setActiveTab('player');
+    },
+    [player],
+  );
+
+  const qrSync = useQrPeerSync({
+    active: !sendToPeerId && qrSyncEnabled,
+    onReceiveFiles: handleReceiveQrFiles,
+    onReceiveLink: handleReceiveQrLink,
+    onToast: showToast,
+  });
 
   const playerStateRef = useRef({
     isPlaying: player.isPlaying,
+    currentIndex: player.currentIndex,
+    progressRatio: player.progressRatio,
+    songsLength: player.songs.length,
+    bgEffect: player.bgEffect,
+    accentColor: player.accentColor,
     pauseSong: player.pauseSong,
     playSong: player.playSong,
+    loadSong: player.loadSong,
+    seekToRatio: player.seekToRatio,
+    setBgEffect: player.setBgEffect,
+    setAccentColor: player.setAccentColor,
   });
   playerStateRef.current = {
     isPlaying: player.isPlaying,
+    currentIndex: player.currentIndex,
+    progressRatio: player.progressRatio,
+    songsLength: player.songs.length,
+    bgEffect: player.bgEffect,
+    accentColor: player.accentColor,
     pauseSong: player.pauseSong,
     playSong: player.playSong,
+    loadSong: player.loadSong,
+    seekToRatio: player.seekToRatio,
+    setBgEffect: player.setBgEffect,
+    setAccentColor: player.setAccentColor,
   };
+
+  const getSyncState = useCallback((): RoomSyncPayload => {
+    const s = playerStateRef.current;
+    return {
+      isPlaying: s.isPlaying,
+      songIndex: s.currentIndex,
+      progressRatio: s.progressRatio,
+      bgEffect: s.bgEffect,
+      accentColor: s.accentColor,
+    };
+  }, []);
+
+  const handleRemoteSync = useCallback((payload: RoomSyncPayload) => {
+    const s = playerStateRef.current;
+    if (payload.bgEffect !== undefined && payload.bgEffect !== s.bgEffect) {
+      s.setBgEffect(payload.bgEffect);
+    }
+    if (payload.accentColor !== undefined && payload.accentColor !== s.accentColor) {
+      s.setAccentColor(payload.accentColor);
+    }
+    const trackChanged =
+      typeof payload.songIndex === 'number' &&
+      payload.songIndex >= 0 &&
+      payload.songIndex < s.songsLength &&
+      payload.songIndex !== s.currentIndex;
+
+    if (trackChanged && payload.songIndex !== undefined) {
+      const targetPlay =
+        typeof payload.isPlaying === 'boolean' ? payload.isPlaying : s.isPlaying;
+      s.loadSong(payload.songIndex, targetPlay);
+      if (typeof payload.progressRatio === 'number' && payload.progressRatio > 0.01) {
+        setTimeout(() => {
+          playerStateRef.current.seekToRatio(payload.progressRatio!);
+        }, 250);
+      }
+      return;
+    }
+
+    if (typeof payload.isPlaying === 'boolean' && payload.isPlaying !== s.isPlaying) {
+      if (payload.isPlaying) s.playSong();
+      else s.pauseSong();
+    }
+
+    if (typeof payload.progressRatio === 'number') {
+      const delta = Math.abs(payload.progressRatio - s.progressRatio);
+      if (delta > 0.015) {
+        s.seekToRatio(payload.progressRatio);
+      }
+    }
+  }, []);
+
+  const listen = useListenTogether({
+    getCurrentState: getSyncState,
+    onRemoteSync: handleRemoteSync,
+    onToast: showToast,
+  });
+
+  const handleSyncedTogglePlay = useCallback(() => {
+    const nextPlaying = !player.isPlaying;
+    player.togglePlay();
+    listen.emitSync({ isPlaying: nextPlaying });
+  }, [listen, player]);
+
+  const handleSyncedSelectSong = useCallback(
+    (idx: number) => {
+      player.loadSong(idx, true);
+      listen.emitSync({ songIndex: idx, isPlaying: true, progressRatio: 0 });
+      setActiveTab('player');
+    },
+    [listen, player],
+  );
+
+  const pickShuffleIndex = useCallback(() => {
+    const len = player.songs.length;
+    if (len <= 1) return player.currentIndex;
+    let next = player.currentIndex;
+    while (next === player.currentIndex) {
+      next = Math.floor(Math.random() * len);
+    }
+    return next;
+  }, [player.currentIndex, player.songs.length]);
+
+  const handleSyncedPrev = useCallback(() => {
+    const len = player.songs.length;
+    if (!len) return;
+    const prevIdx = player.isShuffle
+      ? pickShuffleIndex()
+      : (player.currentIndex - 1 + len) % len;
+    player.loadSong(prevIdx, true);
+    listen.emitSync({ songIndex: prevIdx, isPlaying: true, progressRatio: 0 });
+  }, [listen, pickShuffleIndex, player]);
+
+  const handleSyncedNext = useCallback(() => {
+    const len = player.songs.length;
+    if (!len) return;
+    const nextIdx = player.isShuffle
+      ? pickShuffleIndex()
+      : (player.currentIndex + 1) % len;
+    player.loadSong(nextIdx, true);
+    listen.emitSync({ songIndex: nextIdx, isPlaying: true, progressRatio: 0 });
+  }, [listen, pickShuffleIndex, player]);
+
+  const handleSyncedSeek = useCallback(
+    (ratio: number) => {
+      const clamped = Math.max(0, Math.min(1, ratio));
+      player.seekToRatio(clamped);
+      listen.emitSync({ progressRatio: clamped });
+    },
+    [listen, player],
+  );
+
+  const handleSyncedBgEffect = useCallback(
+    (effect: BgEffect) => {
+      player.setBgEffect(effect);
+      listen.emitSync({ bgEffect: effect });
+    },
+    [listen, player],
+  );
+
+  const handleSyncedAccent = useCallback(
+    (color: AccentColor) => {
+      player.setAccentColor(color);
+      listen.emitSync({ accentColor: color });
+    },
+    [listen, player],
+  );
+
+  const handleInviteListen = useCallback(() => {
+    const code = listen.activeRoomId ?? listen.myRoomCode;
+    listen.startHostRoom();
+    const songTitle = player.currentSong?.title || '1chai65 Mix';
+    const cardMsg = encodeSongCard(songTitle, player.currentIndex, code);
+    const sent = chat.sendMessage(cardMsg);
+    if (sent) {
+      showToast(`Đã gửi lời mời nghe · ID ${code}`);
+    }
+  }, [chat, listen, player.currentIndex, player.currentSong?.title, showToast]);
+
+  const handleJoinSharedRoom = useCallback(
+    (roomCode: string, songIndex?: number) => {
+      if (roomCode && /^\d{4}$/.test(roomCode)) {
+        listen.joinRoom(roomCode);
+      }
+      if (
+        typeof songIndex === 'number' &&
+        songIndex >= 0 &&
+        songIndex < player.songs.length
+      ) {
+        player.loadSong(songIndex, true);
+      }
+      setActiveTab('player');
+    },
+    [listen, player],
+  );
 
   const holdMusic = useCallback(() => {
     if (playerStateRef.current.isPlaying) {
@@ -147,6 +352,11 @@ export default function App() {
       chatUnread={activeTab === 'chat' ? 0 : chat.totalUnread}
       round={effectiveRound}
       toast={toast}
+      accentColor={player.accentColor}
+      listenTogetherActive={listen.isRoomActive}
+      listenTogetherRoomId={listen.activeRoomId}
+      onLeaveListenTogether={listen.leaveRoom}
+      sleepTimerActive={player.sleepRemainingSec > 0}
     >
       {activeTab === 'player' && (
         <WatchPlayerView
@@ -155,6 +365,8 @@ export default function App() {
           isShuffle={player.isShuffle}
           repeatMode={player.repeatMode}
           waveTheme={player.waveTheme}
+          bgEffect={player.bgEffect}
+          accentColor={player.accentColor}
           progressRatio={player.progressRatio}
           currentTimeText={player.currentTimeText}
           totalTimeText={player.totalTimeText}
@@ -162,10 +374,10 @@ export default function App() {
           offlineMode={player.offlineMode}
           analyserRef={player.analyserRef}
           dataArrayRef={player.dataArrayRef}
-          onTogglePlay={player.togglePlay}
-          onPrev={player.prevSong}
-          onNext={player.nextSong}
-          onSeek={player.seekToRatio}
+          onTogglePlay={handleSyncedTogglePlay}
+          onPrev={handleSyncedPrev}
+          onNext={handleSyncedNext}
+          onSeek={handleSyncedSeek}
           onToggleShuffle={player.toggleShuffle}
           onCycleRepeat={player.cycleRepeat}
         />
@@ -180,12 +392,14 @@ export default function App() {
           offlineMode={player.offlineMode}
           savedTracks={player.savedTracks}
           scStatus={player.scStatus}
-          onSelectSong={(idx) => {
-            player.loadSong(idx, true);
-            setActiveTab('player');
-          }}
+          accentColor={player.accentColor}
+          favoriteIds={player.favoriteIds}
+          onSelectSong={handleSyncedSelectSong}
           onSelectSearchResult={(source, idx) => {
             player.playFromSource(source, idx);
+            if (source === 'online') {
+              listen.emitSync({ songIndex: idx, isPlaying: true, progressRatio: 0 });
+            }
             setActiveTab('player');
           }}
           onSwitchOnline={player.switchToOnline}
@@ -194,6 +408,8 @@ export default function App() {
           }}
           onPickOfflineFiles={handlePickOfflineFiles}
           onClearOffline={player.clearOfflineTracks}
+          onToggleFavorite={player.toggleFavorite}
+          onDeleteSong={player.removeSongAt}
         />
       )}
 
@@ -208,6 +424,7 @@ export default function App() {
           activeThread={chat.activeThread}
           onlineUsers={chat.onlineUsers}
           roomUnread={chat.roomUnread}
+          accentColor={player.accentColor}
           onSend={chat.sendMessage}
           onSendVoice={chat.sendVoiceMessage}
           onChangeNick={chat.changeNick}
@@ -217,6 +434,8 @@ export default function App() {
           onKickUser={chat.kickUser}
           onHoldMusic={holdMusic}
           onReleaseMusic={releaseMusic}
+          onInviteListen={handleInviteListen}
+          onJoinSharedRoom={handleJoinSharedRoom}
           onToast={showToast}
         />
       )}
@@ -224,25 +443,67 @@ export default function App() {
       {activeTab === 'menu' && (
         <WatchMenuView
           waveTheme={player.waveTheme}
+          bgEffect={player.bgEffect}
+          accentColor={player.accentColor}
           isShuffle={player.isShuffle}
           repeatMode={player.repeatMode}
           offlineMode={player.offlineMode}
-          savedCount={player.savedTracks.length}
+          volume={player.volume}
+          eqPreset={player.eqPreset}
+          playbackRate={player.playbackRate}
+          sleepTimerMinutes={player.sleepTimerMinutes}
+          sleepRemainingSec={player.sleepRemainingSec}
           wakeLockEnabled={wakeLockEnabled}
           wakeLockSupported={wakeLockSupported}
+          myRoomCode={listen.myRoomCode}
+          activeRoomId={listen.activeRoomId}
+          isRoomActive={listen.isRoomActive}
+          isHost={listen.isHost}
+          isPeerConnected={listen.isPeerConnected}
+          qrPeerId={qrSync.peerId}
+          qrShareUrl={qrSync.shareUrl}
+          qrStatus={qrSync.status}
+          qrErrorMsg={qrSync.errorMsg}
+          qrLastReceived={qrSync.lastReceived}
           onChangeTheme={player.setWaveTheme}
+          onChangeBgEffect={handleSyncedBgEffect}
+          onChangeAccent={handleSyncedAccent}
           onToggleShuffle={player.toggleShuffle}
           onCycleRepeat={player.cycleRepeat}
-          onSwitchOnline={player.switchToOnline}
-          onSwitchOffline={() => {
-            player.switchToOfflineSaved();
-          }}
-          onPickOfflineFiles={handlePickOfflineFiles}
           onToggleWakeLock={toggleWakeLock}
+          onChangeVolume={player.setVolume}
+          onChangeEq={player.setEqPreset}
+          onChangeSpeed={player.setPlaybackRate}
+          onSetSleepTimer={player.setSleepTimer}
+          onOpenListenRoom={listen.startHostRoom}
+          onCopyRoomCode={listen.copyRoomCode}
+          onJoinRoom={listen.joinRoom}
+          onLeaveRoom={listen.leaveRoom}
+          onOpenQrSync={() => setQrSyncEnabled(true)}
+          onRegenerateQr={qrSync.regeneratePeer}
+          onToast={showToast}
         />
       )}
     </WatchShell>
   );
+
+  if (sendToPeerId) {
+    return (
+      <PhoneQrSender
+        targetPeerId={sendToPeerId}
+        onExitSender={() => {
+          setSendToPeerId(null);
+          try {
+            const url = new URL(window.location.href);
+            url.searchParams.delete('sendTo');
+            window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+          } catch {
+            // ignore
+          }
+        }}
+      />
+    );
+  }
 
   return (
     <>

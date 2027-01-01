@@ -9,8 +9,10 @@ import {
   SkipForward,
 } from 'lucide-react';
 import { useWatchMetrics } from '../context/WatchMetricsContext';
-import { RepeatMode, Song, WaveTheme } from '../types/music';
+import { AccentColor, BgEffect, RepeatMode, Song, WaveTheme } from '../types/music';
+import { ACCENT_THEMES } from '../utils/musicUtils';
 import { VinylVisualizer } from './VinylVisualizer';
+import { WatchBgEffects } from './WatchBgEffects';
 
 interface WatchPlayerViewProps {
   currentSong: Song | null;
@@ -18,6 +20,8 @@ interface WatchPlayerViewProps {
   isShuffle: boolean;
   repeatMode: RepeatMode;
   waveTheme: WaveTheme;
+  bgEffect: BgEffect;
+  accentColor: AccentColor;
   progressRatio: number;
   currentTimeText: string;
   totalTimeText: string;
@@ -39,6 +43,8 @@ export const WatchPlayerView: React.FC<WatchPlayerViewProps> = ({
   isShuffle,
   repeatMode,
   waveTheme,
+  bgEffect,
+  accentColor,
   progressRatio,
   currentTimeText,
   totalTimeText,
@@ -109,21 +115,14 @@ export const WatchPlayerView: React.FC<WatchPlayerViewProps> = ({
     onSeek(ratio);
   };
 
-  const accentBg =
-    waveTheme === 'cyan'
-      ? 'bg-cyan-400 text-black shadow-[0_0_20px_rgba(0,245,212,0.45)]'
-      : waveTheme === 'white'
-        ? 'bg-white text-black shadow-[0_0_18px_rgba(255,255,255,0.35)]'
-        : 'bg-[#ff2e88] text-white shadow-[0_0_22px_rgba(255,46,136,0.55)]';
+  const accent = ACCENT_THEMES[accentColor];
 
   const progressGradient =
-    waveTheme === 'cyan'
-      ? 'linear-gradient(90deg,#00f5d4,#38bdf8)'
-      : waveTheme === 'white'
-        ? 'linear-gradient(90deg,#e2e8f0,#ffffff)'
-        : waveTheme === 'rainbow'
-          ? 'linear-gradient(90deg,#ff2e88,#facc15,#00f5d4,#a855f7)'
-          : 'linear-gradient(90deg,#ff2e88,#f472b6,#00f5d4)';
+    waveTheme === 'white'
+      ? 'linear-gradient(90deg,#e2e8f0,#ffffff)'
+      : waveTheme === 'rainbow'
+        ? 'linear-gradient(90deg,#ff2e88,#facc15,#00f5d4,#a855f7)'
+        : accent.progressGradient;
 
   const iconPlaySize = Math.round(m.playBtn * 0.44);
   const iconSkipSize = Math.round(m.skipBtn * 0.44);
@@ -132,7 +131,7 @@ export const WatchPlayerView: React.FC<WatchPlayerViewProps> = ({
 
   return (
     <div
-      className="flex flex-col items-center justify-between h-full w-full select-none overflow-hidden"
+      className="relative flex flex-col items-center justify-between h-full w-full select-none overflow-hidden"
       style={{
         paddingLeft: m.padX,
         paddingRight: m.padX,
@@ -140,15 +139,19 @@ export const WatchPlayerView: React.FC<WatchPlayerViewProps> = ({
         paddingBottom: m.tier === 'micro' ? 3 : 6,
       }}
     >
+      {/* Ultra-lightweight ambient background effect layer */}
+      <WatchBgEffects effect={bgEffect} accentColor={accentColor} />
+
       {/* Spinning vinyl & circular wave visualizer (tap disc to play/pause) */}
       <div
         ref={vizSlotRef}
-        className="flex items-center justify-center flex-1 min-h-0 w-full overflow-hidden"
+        className="relative z-10 flex items-center justify-center flex-1 min-h-0 w-full overflow-hidden"
       >
         <VinylVisualizer
           isPlaying={isPlaying}
           isSC={Boolean(currentSong?.isSC)}
           waveTheme={waveTheme}
+          accentColor={accentColor}
           analyserRef={analyserRef}
           dataArrayRef={dataArrayRef}
           size={vizSize}
@@ -157,7 +160,7 @@ export const WatchPlayerView: React.FC<WatchPlayerViewProps> = ({
       </div>
 
       {/* Track Title + Artist */}
-      <div className="w-full text-center px-1 shrink-0">
+      <div className="relative z-10 w-full text-center px-1 shrink-0">
         <div
           ref={titleWrapRef}
           className="w-full overflow-hidden whitespace-nowrap"
@@ -184,7 +187,7 @@ export const WatchPlayerView: React.FC<WatchPlayerViewProps> = ({
 
       {/* Touch Seek Bar */}
       <div
-        className="w-full shrink-0"
+        className="relative z-10 w-full shrink-0"
         style={{ marginTop: m.tier === 'micro' ? 2 : m.tier === 'large' ? 10 : 6 }}
         data-no-swipe="true"
       >
@@ -234,7 +237,7 @@ export const WatchPlayerView: React.FC<WatchPlayerViewProps> = ({
 
       {/* Auto-scaled Transport Controls inside Smoked Glass Capsule */}
       <div
-        className="flex items-center justify-center rounded-full glass-capsule shrink-0 max-w-full"
+        className="relative z-10 flex items-center justify-center rounded-full glass-capsule shrink-0 max-w-full"
         style={{
           gap: ctrlGap,
           marginTop: m.tier === 'micro' ? 2 : m.tier === 'large' ? 8 : 4,
@@ -250,11 +253,13 @@ export const WatchPlayerView: React.FC<WatchPlayerViewProps> = ({
           aria-label="Phát ngẫu nhiên"
           title="Phát ngẫu nhiên"
           className={`flex items-center justify-center rounded-full transition-colors cursor-pointer shrink-0 ${
-            isShuffle
-              ? 'text-[#ff2e88] bg-[#ff2e88]/15'
-              : 'text-zinc-400 hover:text-white active:bg-white/10'
+            isShuffle ? '' : 'text-zinc-400 hover:text-white active:bg-white/10'
           }`}
-          style={{ width: m.modeBtn, height: m.modeBtn }}
+          style={{
+            width: m.modeBtn,
+            height: m.modeBtn,
+            ...(isShuffle ? { color: accent.hex, backgroundColor: accent.softBg } : {}),
+          }}
         >
           <Shuffle style={{ width: iconModeSize, height: iconModeSize }} />
         </button>
@@ -278,8 +283,17 @@ export const WatchPlayerView: React.FC<WatchPlayerViewProps> = ({
           onClick={onTogglePlay}
           aria-label={isPlaying ? 'Tạm dừng' : 'Phát'}
           title={isPlaying ? 'Tạm dừng' : 'Phát'}
-          className={`flex items-center justify-center rounded-full active:scale-95 transition cursor-pointer shrink-0 ${accentBg}`}
-          style={{ width: m.playBtn, height: m.playBtn }}
+          className="flex items-center justify-center rounded-full active:scale-95 transition cursor-pointer shrink-0"
+          style={{
+            width: m.playBtn,
+            height: m.playBtn,
+            backgroundColor: waveTheme === 'white' ? '#ffffff' : accent.hex,
+            color: waveTheme === 'white' ? '#000000' : accent.contrastText,
+            boxShadow:
+              waveTheme === 'white'
+                ? '0 0 18px rgba(255,255,255,0.35)'
+                : `0 0 22px ${accent.glow}`,
+          }}
         >
           {isPlaying ? (
             <Pause
@@ -320,11 +334,13 @@ export const WatchPlayerView: React.FC<WatchPlayerViewProps> = ({
                 : 'Lặp: 1 bài'
           }
           className={`flex items-center justify-center rounded-full transition-colors cursor-pointer shrink-0 ${
-            repeatMode > 0
-              ? 'text-[#ff2e88] bg-[#ff2e88]/15'
-              : 'text-zinc-400 hover:text-white active:bg-white/10'
+            repeatMode > 0 ? '' : 'text-zinc-400 hover:text-white active:bg-white/10'
           }`}
-          style={{ width: m.modeBtn, height: m.modeBtn }}
+          style={{
+            width: m.modeBtn,
+            height: m.modeBtn,
+            ...(repeatMode > 0 ? { color: accent.hex, backgroundColor: accent.softBg } : {}),
+          }}
         >
           {repeatMode === 2 ? (
             <Repeat1 style={{ width: iconModeSize, height: iconModeSize }} />
