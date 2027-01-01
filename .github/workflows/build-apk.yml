@@ -9,6 +9,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -330,3 +332,18 @@ jobs:
         with:
           name: 1chai65-watch-universal
           path: output/1chai65-watch-universal.apk
+
+      - name: Publish APK to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: 1chai65 Watch v1.0.${{ github.run_number }}
+          body: |
+            Bản cập nhật tự động cho **1chai65 Watch** (Android 6–15+).
+            Quét mã QR trong mục **Thêm → Tải APK** trên app để cài đặt trực tiếp.
+          files: output/1chai65-watch-universal.apk
+          make_latest: "true"
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
