@@ -57,6 +57,22 @@ function haversineMeters(
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+function bearingDeg(
+  lat1: number,
+  lon1: number,
+  lat2: number,
+  lon2: number,
+): number {
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const toDeg = (r: number) => (r * 180) / Math.PI;
+  const dLon = toRad(lon2 - lon1);
+  const y = Math.sin(dLon) * Math.cos(toRad(lat2));
+  const x =
+    Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) -
+    Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(dLon);
+  return ((toDeg(Math.atan2(y, x)) % 360) + 360) % 360;
+}
+
 function formatTripClock(totalSec: number): string {
   const s = Math.max(0, Math.floor(totalSec));
   const h = Math.floor(s / 3600);
@@ -142,36 +158,58 @@ export const CockpitHudModal: React.FC<CockpitHudModalProps> = ({
         setGpsAccuracyM(Math.max(1, Math.round(accuracy)));
       }
       const now = pos.timestamp || Date.now();
+      const accOk = typeof accuracy !== 'number' || !Number.isFinite(accuracy) || accuracy <= 80;
 
-      let nextKmh = 0;
-      if (typeof speed === 'number' && Number.isFinite(speed) && speed >= 0) {
-        nextKmh = speed * 3.6;
-      }
+      const hasValidSpeed =
+        typeof speed === 'number' && Number.isFinite(speed) && speed > 0.3;
+      let nextKmh = hasValidSpeed ? speed * 3.6 : 0;
+      let computedHeading: number | null =
+        typeof heading === 'number' && Number.isFinite(heading) && heading >= 0
+          ? heading
+          : null;
 
-      if (lastCoordRef.current) {
+      if (!lastCoordRef.current) {
+        if (accOk) {
+          lastCoordRef.current = { lat: latitude, lon: longitude, ts: now };
+        }
+      } else {
         const dist = haversineMeters(
           lastCoordRef.current.lat,
           lastCoordRef.current.lon,
           latitude,
           longitude,
         );
-        const dtSec = Math.max(0.2, (now - lastCoordRef.current.ts) / 1000);
-        // Filter GPS jitter below 1.8m
-        if (dist >= 1.8 && dist <= 400) {
-          setTripMeters((prev) => prev + dist);
-          if (!(typeof speed === 'number' && speed >= 0)) {
-            nextKmh = (dist / dtSec) * 3.6;
+        const dtSec = Math.max(0.5, (now - lastCoordRef.current.ts) / 1000);
+        // Ignore noisy indoor Wi-Fi jumps (> 80m accuracy) for trip distance accumulation
+        if (accOk) {
+          if (dist > 400) {
+            // Reset anchor after large teleport/glitch
+            lastCoordRef.current = { lat: latitude, lon: longitude, ts: now };
+          } else if (dist >= 1.8) {
+            setTripMeters((prev) => prev + dist);
+            if (!hasValidSpeed) {
+              nextKmh = (dist / dtSec) * 3.6;
+            }
+            if (computedHeading === null) {
+              computedHeading = bearingDeg(
+                lastCoordRef.current.lat,
+                lastCoordRef.current.lon,
+                latitude,
+                longitude,
+              );
+            }
+            // Only advance anchor once movement passes jitter floor so slow steps accumulate!
+            lastCoordRef.current = { lat: latitude, lon: longitude, ts: now };
           }
         }
       }
-      lastCoordRef.current = { lat: latitude, lon: longitude, ts: now };
 
       const clamped = nextKmh < 1.2 ? 0 : Math.min(299, Math.round(nextKmh));
       setSpeedKmh(clamped);
       setMaxSpeedKmh((prev) => Math.max(prev, clamped));
 
-      if (typeof heading === 'number' && Number.isFinite(heading) && clamped >= 2) {
-        setHeadingDeg(Math.round(((heading % 360) + 360) % 360));
+      if (computedHeading !== null && (clamped >= 1 || hasValidSpeed)) {
+        setHeadingDeg(Math.round(((computedHeading % 360) + 360) % 360));
       }
     };
 
@@ -331,7 +369,11 @@ export const CockpitHudModal: React.FC<CockpitHudModalProps> = ({
   const fullArcLen = (2 * Math.PI * arcRadius * sweepDeg) / 360;
   const ringCircumference = 2 * Math.PI * arcRadius;
 
-  const tripKmText = (tripMeters / 1000).toFixed(tripMeters >= 10000 ? 1 : 2);
+  const tripValueText =
+    tripMeters < 1000
+      ? String(Math.round(tripMeters))
+      : (tripMeters / 1000).toFixed(tripMeters >= 10000 ? 1 : 2);
+  const tripUnitText = tripMeters < 1000 ? 'm' : 'km';
   const compassLabel = headingToCompass(headingDeg);
   const padX = m.round ? Math.max(24, Math.round(m.roundContentPadX * 0.72)) : 12;
 
@@ -540,7 +582,8 @@ export const CockpitHudModal: React.FC<CockpitHudModalProps> = ({
               className="font-mono-num font-bold text-white leading-tight mt-0.5"
               style={{ fontSize: isCompact ? 11 : 13 }}
             >
-              {tripKmText} <span className="text-[8.5px] text-white/55 font-normal">km</span>
+              {tripValueText}{' '}
+              <span className="text-[8.5px] text-white/55 font-normal">{tripUnitText}</span>
             </p>
           </div>
           <div className="rounded-2xl glass-surface px-1.5 py-1.5 text-center">

@@ -19643,6 +19643,14 @@ function haversineMeters(lat1, lon1, lat2, lon2) {
 	const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
 	return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
+function bearingDeg(lat1, lon1, lat2, lon2) {
+	const toRad = (d) => d * Math.PI / 180;
+	const toDeg = (r) => r * 180 / Math.PI;
+	const dLon = toRad(lon2 - lon1);
+	const y = Math.sin(dLon) * Math.cos(toRad(lat2));
+	const x = Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) - Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(dLon);
+	return (toDeg(Math.atan2(y, x)) % 360 + 360) % 360;
+}
 function formatTripClock(totalSec) {
 	const s = Math.max(0, Math.floor(totalSec));
 	const h = Math.floor(s / 3600);
@@ -19700,25 +19708,41 @@ var CockpitHudModal = ({ currentSong, isPlaying, progressRatio, accentColor, wak
 			const { latitude, longitude, speed, heading, accuracy } = pos.coords;
 			if (typeof accuracy === "number" && Number.isFinite(accuracy)) setGpsAccuracyM(Math.max(1, Math.round(accuracy)));
 			const now = pos.timestamp || Date.now();
-			let nextKmh = 0;
-			if (typeof speed === "number" && Number.isFinite(speed) && speed >= 0) nextKmh = speed * 3.6;
-			if (lastCoordRef.current) {
+			const accOk = typeof accuracy !== "number" || !Number.isFinite(accuracy) || accuracy <= 80;
+			const hasValidSpeed = typeof speed === "number" && Number.isFinite(speed) && speed > .3;
+			let nextKmh = hasValidSpeed ? speed * 3.6 : 0;
+			let computedHeading = typeof heading === "number" && Number.isFinite(heading) && heading >= 0 ? heading : null;
+			if (!lastCoordRef.current) {
+				if (accOk) lastCoordRef.current = {
+					lat: latitude,
+					lon: longitude,
+					ts: now
+				};
+			} else {
 				const dist = haversineMeters(lastCoordRef.current.lat, lastCoordRef.current.lon, latitude, longitude);
-				const dtSec = Math.max(.2, (now - lastCoordRef.current.ts) / 1e3);
-				if (dist >= 1.8 && dist <= 400) {
-					setTripMeters((prev) => prev + dist);
-					if (!(typeof speed === "number" && speed >= 0)) nextKmh = dist / dtSec * 3.6;
+				const dtSec = Math.max(.5, (now - lastCoordRef.current.ts) / 1e3);
+				if (accOk) {
+					if (dist > 400) lastCoordRef.current = {
+						lat: latitude,
+						lon: longitude,
+						ts: now
+					};
+					else if (dist >= 1.8) {
+						setTripMeters((prev) => prev + dist);
+						if (!hasValidSpeed) nextKmh = dist / dtSec * 3.6;
+						if (computedHeading === null) computedHeading = bearingDeg(lastCoordRef.current.lat, lastCoordRef.current.lon, latitude, longitude);
+						lastCoordRef.current = {
+							lat: latitude,
+							lon: longitude,
+							ts: now
+						};
+					}
 				}
 			}
-			lastCoordRef.current = {
-				lat: latitude,
-				lon: longitude,
-				ts: now
-			};
 			const clamped = nextKmh < 1.2 ? 0 : Math.min(299, Math.round(nextKmh));
 			setSpeedKmh(clamped);
 			setMaxSpeedKmh((prev) => Math.max(prev, clamped));
-			if (typeof heading === "number" && Number.isFinite(heading) && clamped >= 2) setHeadingDeg(Math.round((heading % 360 + 360) % 360));
+			if (computedHeading !== null && (clamped >= 1 || hasValidSpeed)) setHeadingDeg(Math.round((computedHeading % 360 + 360) % 360));
 		};
 		const startWatch = (highAccuracy) => {
 			if (cancelled) return;
@@ -19820,7 +19844,8 @@ var CockpitHudModal = ({ currentSong, isPlaying, progressRatio, accentColor, wak
 	const gaugeFrac = Math.max(0, Math.min(1, speedKmh / 120));
 	const fullArcLen = 2 * Math.PI * arcRadius * 240 / 360;
 	const ringCircumference = 2 * Math.PI * arcRadius;
-	const tripKmText = (tripMeters / 1e3).toFixed(tripMeters >= 1e4 ? 1 : 2);
+	const tripValueText = tripMeters < 1e3 ? String(Math.round(tripMeters)) : (tripMeters / 1e3).toFixed(tripMeters >= 1e4 ? 1 : 2);
+	const tripUnitText = tripMeters < 1e3 ? "m" : "km";
 	const compassLabel = headingToCompass(headingDeg);
 	const padX = m.round ? Math.max(24, Math.round(m.roundContentPadX * .72)) : 12;
 	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
@@ -19966,11 +19991,11 @@ var CockpitHudModal = ({ currentSong, isPlaying, progressRatio, accentColor, wak
 								className: "font-mono-num font-bold text-white leading-tight mt-0.5",
 								style: { fontSize: isCompact ? 11 : 13 },
 								children: [
-									tripKmText,
+									tripValueText,
 									" ",
 									/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 										className: "text-[8.5px] text-white/55 font-normal",
-										children: "km"
+										children: tripUnitText
 									})
 								]
 							})]
