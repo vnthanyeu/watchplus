@@ -32,6 +32,7 @@ interface DisplayRow {
   title: string;
   artist: string;
   duration: string;
+  artworkUrl?: string;
   isCurrent: boolean;
   canDelete: boolean;
 }
@@ -106,6 +107,7 @@ export const WatchPlaylistView: React.FC<WatchPlaylistViewProps> = ({
           title: song.title,
           artist: song.artist || 'Online',
           duration: song.duration,
+          artworkUrl: song.artworkUrl,
           isCurrent: !offlineMode && idx === currentIndex,
           canDelete: !offlineMode,
         });
@@ -142,6 +144,7 @@ export const WatchPlaylistView: React.FC<WatchPlaylistViewProps> = ({
       title: song.title,
       artist: song.artist,
       duration: song.duration,
+      artworkUrl: song.artworkUrl,
       isCurrent: idx === currentIndex,
       canDelete: true,
     }));
@@ -199,7 +202,7 @@ export const WatchPlaylistView: React.FC<WatchPlaylistViewProps> = ({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={isMicro ? 'Tìm...' : 'Tìm bài hát...'}
-            className="w-full rounded-full glass-surface pl-6.5 pr-5 text-white placeholder:text-zinc-500 focus:outline-none border border-white/15 focus:border-white/35 transition-colors"
+            className="w-full rounded-full glass-input pr-5 text-white placeholder:text-white/45 focus:outline-none focus:border-white/40 transition-colors"
             style={{
               height: ctrlH,
               fontSize: isMicro ? 10 : m.tier === 'large' ? 12 : 11,
@@ -223,8 +226,8 @@ export const WatchPlaylistView: React.FC<WatchPlaylistViewProps> = ({
           onClick={() => setFilterMode('all')}
           className={`px-2 rounded-full font-semibold whitespace-nowrap shrink-0 active:scale-95 transition-all cursor-pointer border ${
             filterMode === 'all'
-              ? 'border-transparent'
-              : 'glass-surface border-white/10 text-zinc-300 hover:text-white'
+              ? 'border-white/35 glass-gloss'
+              : 'glass-chip text-zinc-200 hover:text-white'
           }`}
           style={{
             height: ctrlH,
@@ -233,7 +236,7 @@ export const WatchPlaylistView: React.FC<WatchPlaylistViewProps> = ({
               ? {
                   backgroundColor: theme.hex,
                   color: theme.contrastText,
-                  boxShadow: `0 0 10px ${theme.glow}`,
+                  boxShadow: `inset 0 1px 0 rgba(255,255,255,0.45), 0 0 12px ${theme.glow}`,
                 }
               : undefined),
           }}
@@ -246,8 +249,8 @@ export const WatchPlaylistView: React.FC<WatchPlaylistViewProps> = ({
           onClick={() => setFilterMode('fav')}
           className={`px-2 rounded-full font-semibold whitespace-nowrap shrink-0 flex items-center gap-0.5 active:scale-95 transition-all cursor-pointer border ${
             filterMode === 'fav'
-              ? 'border-transparent'
-              : 'glass-surface border-white/10 text-zinc-300 hover:text-white'
+              ? 'border-white/35 glass-gloss'
+              : 'glass-chip text-zinc-200 hover:text-white'
           }`}
           style={{
             height: ctrlH,
@@ -403,10 +406,10 @@ export const WatchPlaylistView: React.FC<WatchPlaylistViewProps> = ({
                     }
                   }
                 }}
-                className={`w-full flex items-center gap-2 rounded-2xl px-2 text-left transition-all cursor-pointer border ${
+                className={`w-full flex items-center gap-2 rounded-2xl px-2 text-left transition-all cursor-pointer ${
                   item.isCurrent
-                    ? 'bg-white/[0.08] text-white'
-                    : 'bg-white/[0.035] border-white/[0.08] text-zinc-200 hover:bg-white/[0.07] active:bg-white/[0.11]'
+                    ? 'glass-surface text-white'
+                    : 'glass-chip text-zinc-100 hover:bg-white/[0.11] active:bg-white/[0.15]'
                 }`}
                 style={{
                   minHeight: m.rowMinH,
@@ -414,15 +417,15 @@ export const WatchPlaylistView: React.FC<WatchPlaylistViewProps> = ({
                   paddingBottom: 6,
                   ...(item.isCurrent
                     ? {
-                        borderColor: `${theme.hex}aa`,
-                        boxShadow: `0 0 12px ${theme.softBg}, inset 0 0 10px ${theme.softBg}`,
+                        borderColor: `${theme.hex}bb`,
+                        boxShadow: `inset 0 1px 0 rgba(255,255,255,0.38), 0 0 14px ${theme.softBg}, inset 0 0 14px ${theme.softBg}`,
                       }
                     : undefined),
                 }}
               >
-                {/* Left Disc / Index / 3 Bouncing Mini EQ Bars */}
+                {/* Left Album Art / Disc Index / 3 Bouncing Mini EQ Bars */}
                 <div
-                  className="rounded-lg flex items-center justify-center font-bold text-white shrink-0"
+                  className="relative overflow-hidden rounded-lg flex items-center justify-center font-bold text-white shrink-0 border border-white/15"
                   style={{
                     width: thumbSize,
                     height: thumbSize,
@@ -431,32 +434,49 @@ export const WatchPlaylistView: React.FC<WatchPlaylistViewProps> = ({
                     boxShadow: item.isCurrent ? `0 0 10px ${theme.glow}` : undefined,
                   }}
                 >
+                  {item.artworkUrl && (
+                    <img
+                      src={item.artworkUrl}
+                      alt=""
+                      referrerPolicy="no-referrer"
+                      className="absolute inset-0 w-full h-full object-cover"
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none';
+                      }}
+                    />
+                  )}
                   {item.isCurrent && isPlaying ? (
-                    <span className="inline-flex items-end gap-[2px] h-3">
+                    <span
+                      className={`relative z-10 inline-flex items-end gap-[2px] h-3 ${
+                        item.artworkUrl ? 'bg-black/50 px-1 py-0.5 rounded' : ''
+                      }`}
+                    >
                       <span
                         className="w-[2px] h-3 rounded-full eq-bar"
-                        style={{ backgroundColor: theme.contrastText }}
+                        style={{
+                          backgroundColor: item.artworkUrl ? '#ffffff' : theme.contrastText,
+                        }}
                       />
                       <span
                         className="w-[2px] h-3 rounded-full eq-bar"
                         style={{
-                          backgroundColor: theme.contrastText,
+                          backgroundColor: item.artworkUrl ? '#ffffff' : theme.contrastText,
                           animationDelay: '0.18s',
                         }}
                       />
                       <span
                         className="w-[2px] h-3 rounded-full eq-bar"
                         style={{
-                          backgroundColor: theme.contrastText,
+                          backgroundColor: item.artworkUrl ? '#ffffff' : theme.contrastText,
                           animationDelay: '0.36s',
                         }}
                       />
                     </span>
-                  ) : (
+                  ) : !item.artworkUrl ? (
                     <span className="font-mono-num text-[10px]">
                       {String(isSearching ? rIdx + 1 : item.index + 1).padStart(2, '0')}
                     </span>
-                  )}
+                  ) : null}
                 </div>
 
                 {/* Title + Meta */}
@@ -542,10 +562,10 @@ export const WatchPlaylistView: React.FC<WatchPlaylistViewProps> = ({
 
       {/* In-app clear offline confirmation modal */}
       {confirmClear && (
-        <div className="absolute inset-0 z-30 bg-black/90 flex items-center justify-center p-4">
+        <div className="absolute inset-0 z-30 glass-backdrop flex items-center justify-center p-4">
           <div
-            className={`w-full flex flex-col items-center text-center glass-surface border border-white/15 p-3.5 ${
-              m.round ? 'rounded-[28px]' : 'rounded-2xl'
+            className={`w-full flex flex-col items-center text-center glass-modal p-3.5 ${
+              m.round ? 'rounded-[28px]' : 'rounded-[24px]'
             }`}
             style={{ maxWidth: m.round ? m.roundModalMaxW : 270 }}
           >
@@ -553,14 +573,14 @@ export const WatchPlaylistView: React.FC<WatchPlaylistViewProps> = ({
             <p className="text-[13px] font-semibold text-white">
               Xóa {savedTracks.length} bài offline?
             </p>
-            <p className="text-[11px] text-zinc-400 mt-1 mb-4">
+            <p className="text-[11px] text-zinc-300/80 mt-1 mb-4">
               Hành động này sẽ xóa nhạc đã lưu trong trình duyệt.
             </p>
             <div className="flex items-center gap-2 w-full">
             <button
               type="button"
               onClick={() => setConfirmClear(false)}
-              className="flex-1 h-10 rounded-xl bg-zinc-800 text-white text-[12px] font-semibold cursor-pointer"
+              className="flex-1 h-10 rounded-full glass-chip text-white text-[12px] font-semibold cursor-pointer active:scale-95"
             >
               Hủy
             </button>
@@ -570,7 +590,7 @@ export const WatchPlaylistView: React.FC<WatchPlaylistViewProps> = ({
                 setConfirmClear(false);
                 onClearOffline();
               }}
-              className="flex-1 h-10 rounded-xl bg-red-600 text-white text-[12px] font-semibold cursor-pointer"
+              className="flex-1 h-10 rounded-full bg-red-500 border border-red-300/50 glass-gloss text-white text-[12px] font-semibold cursor-pointer active:scale-95 shadow-[0_0_12px_rgba(239,68,68,0.4)]"
             >
               Xóa
             </button>

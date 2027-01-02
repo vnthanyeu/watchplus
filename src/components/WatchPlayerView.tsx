@@ -11,6 +11,7 @@ import {
 import { useWatchMetrics } from '../context/WatchMetricsContext';
 import { AccentColor, BgEffect, RepeatMode, Song, WaveTheme } from '../types/music';
 import { ACCENT_THEMES } from '../utils/musicUtils';
+import { LyricsOverlay } from './LyricsOverlay';
 import { VinylVisualizer } from './VinylVisualizer';
 import { WatchBgEffects } from './WatchBgEffects';
 
@@ -23,6 +24,7 @@ interface WatchPlayerViewProps {
   bgEffect: BgEffect;
   accentColor: AccentColor;
   progressRatio: number;
+  currentTimeMs: number;
   currentTimeText: string;
   totalTimeText: string;
   scStatus: 'loading' | 'ready' | 'error';
@@ -46,6 +48,7 @@ export const WatchPlayerView: React.FC<WatchPlayerViewProps> = ({
   bgEffect,
   accentColor,
   progressRatio,
+  currentTimeMs,
   currentTimeText,
   totalTimeText,
   scStatus,
@@ -65,6 +68,7 @@ export const WatchPlayerView: React.FC<WatchPlayerViewProps> = ({
   const vizSlotRef = useRef<HTMLDivElement | null>(null);
   const [shouldMarquee, setShouldMarquee] = useState(false);
   const [vizSize, setVizSize] = useState(124);
+  const [showLyrics, setShowLyrics] = useState(false);
 
   const displayTitle = currentSong
     ? currentSong.title
@@ -192,10 +196,11 @@ export const WatchPlayerView: React.FC<WatchPlayerViewProps> = ({
           isSC={Boolean(currentSong?.isSC)}
           waveTheme={waveTheme}
           accentColor={accentColor}
+          artworkUrl={currentSong?.artworkUrl}
           analyserRef={analyserRef}
           dataArrayRef={dataArrayRef}
           size={vizSize}
-          onTogglePlay={onTogglePlay}
+          onDiscTap={() => setShowLyrics(true)}
         />
       </div>
 
@@ -250,7 +255,7 @@ export const WatchPlayerView: React.FC<WatchPlayerViewProps> = ({
           style={{ height: m.tier === 'micro' ? 16 : m.tier === 'large' ? 24 : 20 }}
         >
           <div
-            className="w-full bg-white/15 rounded-full relative overflow-visible"
+            className="w-full bg-white/15 backdrop-blur-sm border border-white/10 rounded-full relative overflow-visible"
             style={{ height: m.tier === 'micro' ? 4 : m.tier === 'large' ? 6 : 5 }}
           >
             <div
@@ -258,10 +263,14 @@ export const WatchPlayerView: React.FC<WatchPlayerViewProps> = ({
               style={{
                 width: `${Math.max(0, Math.min(100, progressRatio * 100))}%`,
                 background: progressGradient,
+                boxShadow:
+                  waveTheme === 'white'
+                    ? '0 0 8px rgba(255,255,255,0.4)'
+                    : `0 0 10px ${accent.glow}`,
               }}
             >
               <span
-                className="absolute right-0 translate-x-1/2 top-1/2 -translate-y-1/2 rounded-full bg-white shadow-md"
+                className="absolute right-0 translate-x-1/2 top-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_0_8px_rgba(255,255,255,0.75)]"
                 style={{
                   width: m.tier === 'micro' ? 9 : m.tier === 'large' ? 13 : 11,
                   height: m.tier === 'micro' ? 9 : m.tier === 'large' ? 13 : 11,
@@ -271,7 +280,7 @@ export const WatchPlayerView: React.FC<WatchPlayerViewProps> = ({
           </div>
         </div>
         <div
-          className="flex justify-between font-mono-num text-zinc-400"
+          className="flex justify-between font-mono-num text-white/60"
           style={{
             fontSize: m.tier === 'micro' ? 9 : m.tier === 'large' ? 11.5 : 10,
             marginTop: m.tier === 'micro' ? -2 : -1,
@@ -282,7 +291,7 @@ export const WatchPlayerView: React.FC<WatchPlayerViewProps> = ({
         </div>
       </div>
 
-      {/* Auto-scaled Transport Controls inside Smoked Glass Capsule */}
+      {/* Auto-scaled Transport Controls inside Liquid Glass Capsule */}
       <div
         className="relative z-10 flex items-center justify-center rounded-full glass-capsule shrink-0 max-w-full"
         style={{
@@ -299,13 +308,19 @@ export const WatchPlayerView: React.FC<WatchPlayerViewProps> = ({
           onClick={onToggleShuffle}
           aria-label="Phát ngẫu nhiên"
           title="Phát ngẫu nhiên"
-          className={`flex items-center justify-center rounded-full transition-colors cursor-pointer shrink-0 ${
-            isShuffle ? '' : 'text-zinc-400 hover:text-white active:bg-white/10'
+          className={`flex items-center justify-center rounded-full transition-all cursor-pointer shrink-0 active:scale-95 ${
+            isShuffle ? 'border border-white/25' : 'text-white/60 hover:text-white active:bg-white/15'
           }`}
           style={{
             width: m.modeBtn,
             height: m.modeBtn,
-            ...(isShuffle ? { color: accent.hex, backgroundColor: accent.softBg } : {}),
+            ...(isShuffle
+              ? {
+                  color: accent.hex,
+                  backgroundColor: accent.softBg,
+                  boxShadow: `inset 0 1px 0 rgba(255,255,255,0.3), 0 0 10px ${accent.softBg}`,
+                }
+              : {}),
           }}
         >
           <Shuffle style={{ width: iconModeSize, height: iconModeSize }} />
@@ -316,7 +331,7 @@ export const WatchPlayerView: React.FC<WatchPlayerViewProps> = ({
           onClick={onPrev}
           aria-label="Bài trước"
           title="Bài trước"
-          className="flex items-center justify-center rounded-full bg-white/10 text-white active:scale-95 active:bg-white/20 transition cursor-pointer shrink-0"
+          className="flex items-center justify-center rounded-full bg-white/12 border border-white/20 text-white active:scale-95 active:bg-white/25 transition cursor-pointer shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.32)]"
           style={{ width: m.skipBtn, height: m.skipBtn }}
         >
           <SkipBack
@@ -330,7 +345,7 @@ export const WatchPlayerView: React.FC<WatchPlayerViewProps> = ({
           onClick={onTogglePlay}
           aria-label={isPlaying ? 'Tạm dừng' : 'Phát'}
           title={isPlaying ? 'Tạm dừng' : 'Phát'}
-          className="flex items-center justify-center rounded-full active:scale-95 transition cursor-pointer shrink-0"
+          className="flex items-center justify-center rounded-full glass-gloss border border-white/40 active:scale-95 transition cursor-pointer shrink-0"
           style={{
             width: m.playBtn,
             height: m.playBtn,
@@ -338,8 +353,8 @@ export const WatchPlayerView: React.FC<WatchPlayerViewProps> = ({
             color: waveTheme === 'white' ? '#000000' : accent.contrastText,
             boxShadow:
               waveTheme === 'white'
-                ? '0 0 18px rgba(255,255,255,0.35)'
-                : `0 0 22px ${accent.glow}`,
+                ? 'inset 0 1px 0 rgba(255,255,255,0.8), 0 0 18px rgba(255,255,255,0.4)'
+                : `inset 0 1px 0 rgba(255,255,255,0.55), 0 0 24px ${accent.glow}`,
           }}
         >
           {isPlaying ? (
@@ -360,7 +375,7 @@ export const WatchPlayerView: React.FC<WatchPlayerViewProps> = ({
           onClick={onNext}
           aria-label="Bài tiếp"
           title="Bài tiếp"
-          className="flex items-center justify-center rounded-full bg-white/10 text-white active:scale-95 active:bg-white/20 transition cursor-pointer shrink-0"
+          className="flex items-center justify-center rounded-full bg-white/12 border border-white/20 text-white active:scale-95 active:bg-white/25 transition cursor-pointer shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.32)]"
           style={{ width: m.skipBtn, height: m.skipBtn }}
         >
           <SkipForward
@@ -380,13 +395,19 @@ export const WatchPlayerView: React.FC<WatchPlayerViewProps> = ({
                 ? 'Lặp: Tất cả'
                 : 'Lặp: 1 bài'
           }
-          className={`flex items-center justify-center rounded-full transition-colors cursor-pointer shrink-0 ${
-            repeatMode > 0 ? '' : 'text-zinc-400 hover:text-white active:bg-white/10'
+          className={`flex items-center justify-center rounded-full transition-all cursor-pointer shrink-0 active:scale-95 ${
+            repeatMode > 0 ? 'border border-white/25' : 'text-white/60 hover:text-white active:bg-white/15'
           }`}
           style={{
             width: m.modeBtn,
             height: m.modeBtn,
-            ...(repeatMode > 0 ? { color: accent.hex, backgroundColor: accent.softBg } : {}),
+            ...(repeatMode > 0
+              ? {
+                  color: accent.hex,
+                  backgroundColor: accent.softBg,
+                  boxShadow: `inset 0 1px 0 rgba(255,255,255,0.3), 0 0 10px ${accent.softBg}`,
+                }
+              : {}),
           }}
         >
           {repeatMode === 2 ? (
@@ -396,6 +417,17 @@ export const WatchPlayerView: React.FC<WatchPlayerViewProps> = ({
           )}
         </button>
       </div>
+
+      {/* Synchronized Lyrics Overlay (toggled by tapping spinning vinyl disc) */}
+      {showLyrics && (
+        <LyricsOverlay
+          song={currentSong}
+          currentTimeMs={currentTimeMs}
+          accentColor={accentColor}
+          onSeekRatio={onSeek}
+          onClose={() => setShowLyrics(false)}
+        />
+      )}
     </div>
   );
 };

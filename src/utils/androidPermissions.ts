@@ -1,8 +1,20 @@
+export interface NativeMediaState {
+  title: string;
+  artist: string;
+  album: string;
+  artworkUrl?: string;
+  isPlaying: boolean;
+  positionMs: number;
+  durationMs: number;
+}
+
 interface WatchAndroidBridge {
   isNativeAndroid?: () => boolean;
   requestPermissions?: () => void;
   requestAudioPermission?: () => void;
   openBluetoothSettings?: () => void;
+  syncMediaState?: (json: string) => void;
+  stopMediaService?: () => void;
 }
 
 declare global {
@@ -76,6 +88,32 @@ export function requestNativeAudioPermission(): boolean {
   if (window.WatchAndroid?.requestAudioPermission) {
     try {
       window.WatchAndroid.requestAudioPermission();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+export function syncNativeMediaState(state: NativeMediaState): boolean {
+  if (typeof window === 'undefined') return false;
+  if (window.WatchAndroid?.syncMediaState) {
+    try {
+      window.WatchAndroid.syncMediaState(JSON.stringify(state));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+export function stopNativeMediaService(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (window.WatchAndroid?.stopMediaService) {
+    try {
+      window.WatchAndroid.stopMediaService();
       return true;
     } catch {
       return false;

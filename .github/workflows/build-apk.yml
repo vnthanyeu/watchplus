@@ -158,7 +158,11 @@ jobs:
             "    <uses-permission android:name=\"android.permission.READ_EXTERNAL_STORAGE\" android:maxSdkVersion=\"32\" />",
             "    <uses-permission android:name=\"android.permission.READ_MEDIA_AUDIO\" />",
             "    <uses-permission android:name=\"android.permission.RECORD_AUDIO\" />",
-            "    <uses-permission android:name=\"android.permission.MODIFY_AUDIO_SETTINGS\" />"
+            "    <uses-permission android:name=\"android.permission.MODIFY_AUDIO_SETTINGS\" />",
+            "    <uses-permission android:name=\"android.permission.FOREGROUND_SERVICE\" />",
+            "    <uses-permission android:name=\"android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK\" />",
+            "    <uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\" />",
+            "    <uses-permission android:name=\"android.permission.WAKE_LOCK\" />"
           ];
           const toInsert = perms.filter((line) => {
             const match = line.match(/android:name="([^"]+)"/);
@@ -166,11 +170,429 @@ jobs:
           });
           if (toInsert.length > 0) {
             xml = xml.replace("<application", toInsert.join("\n") + "\n\n    <application");
-            fs.writeFileSync(manifestPath, xml, "utf8");
           }
+          if (!xml.includes("MediaPlaybackService")) {
+            const serviceXml = [
+              "        <service",
+              "            android:name=\".MediaPlaybackService\"",
+              "            android:enabled=\"true\"",
+              "            android:exported=\"false\"",
+              "            android:foregroundServiceType=\"mediaPlayback\" />"
+            ].join("\n");
+            xml = xml.replace("</application>", serviceXml + "\n    </application>");
+          }
+          fs.writeFileSync(manifestPath, xml, "utf8");
           '
 
           mkdir -p android/app/src/main/java/com/vnthanyeu/watchplus
+          cat << 'EOF' > android/app/src/main/java/com/vnthanyeu/watchplus/MediaPlaybackService.java
+          package com.vnthanyeu.watchplus;
+
+          import android.app.Notification;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.app.Service;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.pm.ServiceInfo;
+          import android.graphics.Bitmap;
+          import android.graphics.BitmapFactory;
+          import android.media.MediaMetadata;
+          import android.media.session.MediaSession;
+          import android.media.session.PlaybackState;
+          import android.os.Build;
+          import android.os.IBinder;
+          import android.os.PowerManager;
+          import android.webkit.WebView;
+          import java.io.InputStream;
+          import java.lang.ref.WeakReference;
+          import java.net.HttpURLConnection;
+          import java.net.URL;
+
+          public class MediaPlaybackService extends Service {
+              public static final String CHANNEL_ID = "chai65_media_channel";
+              public static final int NOTIF_ID = 16501;
+
+              public static final String ACTION_UPDATE = "com.vnthanyeu.watchplus.ACTION_UPDATE";
+              public static final String ACTION_PREV = "com.vnthanyeu.watchplus.ACTION_PREV";
+              public static final String ACTION_PLAY_PAUSE = "com.vnthanyeu.watchplus.ACTION_PLAY_PAUSE";
+              public static final String ACTION_NEXT = "com.vnthanyeu.watchplus.ACTION_NEXT";
+              public static final String ACTION_STOP = "com.vnthanyeu.watchplus.ACTION_STOP";
+
+              private static WeakReference<WebView> sWebViewRef = null;
+
+              private MediaSession mediaSession;
+              private PowerManager.WakeLock wakeLock;
+              private boolean isForeground = false;
+
+              private String currentTitle = "1chai65 Watch";
+              private String currentArtist = "1chai65";
+              private String currentAlbum = "1chai65 Watch";
+              private String currentArtworkUrl = "";
+              private Bitmap cachedArtwork = null;
+              private boolean isPlaying = false;
+              private long positionMs = 0L;
+              private long durationMs = 0L;
+
+              public static void attachWebView(WebView webView) {
+                  sWebViewRef = webView != null ? new WeakReference<>(webView) : null;
+              }
+
+              public static void dispatchActionToWeb(final String action, final long seekPosMs) {
+                  final WebView wv = sWebViewRef != null ? sWebViewRef.get() : null;
+                  if (wv == null) return;
+                  final String js = "window.dispatchEvent(new CustomEvent('watch-media-action',{detail:{action:'"
+                      + action
+                      + "',positionMs:"
+                      + seekPosMs
+                      + "}}));";
+                  wv.post(() -> {
+                      try {
+                          wv.evaluateJavascript(js, null);
+                      } catch (Exception ignored) {
+                      }
+                  });
+              }
+
+              @Override
+              public void onCreate() {
+                  super.onCreate();
+                  createChannel();
+                  try {
+                      PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+                      if (pm != null) {
+                          wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "1chai65:MediaWakeLock");
+                          wakeLock.setReferenceCounted(false);
+                      }
+                  } catch (Exception ignored) {
+                  }
+
+                  mediaSession = new MediaSession(this, "1chai65WatchSession");
+                  mediaSession.setFlags(
+                      MediaSession.FLAG_HANDLES_MEDIA_BUTTONS | MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS
+                  );
+                  mediaSession.setCallback(new MediaSession.Callback() {
+                      @Override
+                      public void onPlay() {
+                          isPlaying = true;
+                          updateWakeLock(true);
+                          dispatchActionToWeb("play", positionMs);
+                          updateSessionAndNotification(false);
+                      }
+
+                      @Override
+                      public void onPause() {
+                          isPlaying = false;
+                          updateWakeLock(false);
+                          dispatchActionToWeb("pause", positionMs);
+                          updateSessionAndNotification(false);
+                      }
+
+                      @Override
+                      public void onSkipToNext() {
+                          dispatchActionToWeb("next", 0L);
+                      }
+
+                      @Override
+                      public void onSkipToPrevious() {
+                          dispatchActionToWeb("prev", 0L);
+                      }
+
+                      @Override
+                      public void onSeekTo(long pos) {
+                          positionMs = Math.max(0L, pos);
+                          dispatchActionToWeb("seek", positionMs);
+                          updatePlaybackState();
+                      }
+
+                      @Override
+                      public void onStop() {
+                          isPlaying = false;
+                          updateWakeLock(false);
+                          dispatchActionToWeb("stop", 0L);
+                          stopSelfCleanly();
+                      }
+                  });
+                  mediaSession.setActive(true);
+              }
+
+              @Override
+              public int onStartCommand(Intent intent, int flags, int startId) {
+                  if (intent == null) {
+                      return START_NOT_STICKY;
+                  }
+                  String action = intent.getAction();
+                  if (ACTION_PREV.equals(action)) {
+                      dispatchActionToWeb("prev", 0L);
+                  } else if (ACTION_PLAY_PAUSE.equals(action)) {
+                      isPlaying = !isPlaying;
+                      updateWakeLock(isPlaying);
+                      dispatchActionToWeb("toggle", positionMs);
+                      updateSessionAndNotification(false);
+                  } else if (ACTION_NEXT.equals(action)) {
+                      dispatchActionToWeb("next", 0L);
+                  } else if (ACTION_STOP.equals(action)) {
+                      isPlaying = false;
+                      updateWakeLock(false);
+                      dispatchActionToWeb("stop", 0L);
+                      stopSelfCleanly();
+                      return START_NOT_STICKY;
+                  } else if (ACTION_UPDATE.equals(action)) {
+                      boolean startedAsForeground = intent.getBooleanExtra("asForeground", false);
+                      String nextTitle = intent.getStringExtra("title");
+                      String nextArtist = intent.getStringExtra("artist");
+                      String nextAlbum = intent.getStringExtra("album");
+                      String nextArt = intent.getStringExtra("artworkUrl");
+                      if (nextTitle != null && !nextTitle.isEmpty()) currentTitle = nextTitle;
+                      if (nextArtist != null) currentArtist = nextArtist;
+                      if (nextAlbum != null) currentAlbum = nextAlbum;
+                      isPlaying = intent.getBooleanExtra("isPlaying", false);
+                      positionMs = Math.max(0L, intent.getLongExtra("positionMs", 0L));
+                      durationMs = Math.max(0L, intent.getLongExtra("durationMs", 0L));
+
+                      updateWakeLock(isPlaying);
+                      updateSessionAndNotification(startedAsForeground);
+
+                      String cleanArt = nextArt != null ? nextArt.trim() : "";
+                      if (!cleanArt.equals(currentArtworkUrl)) {
+                          currentArtworkUrl = cleanArt;
+                          cachedArtwork = null;
+                          if (cleanArt.startsWith("http")) {
+                              loadArtworkAsync(cleanArt);
+                          }
+                      }
+                  }
+                  return START_NOT_STICKY;
+              }
+
+              private void updateWakeLock(boolean active) {
+                  try {
+                      if (wakeLock == null) return;
+                      if (active && !wakeLock.isHeld()) {
+                          wakeLock.acquire(4 * 60 * 60 * 1000L);
+                      } else if (!active && wakeLock.isHeld()) {
+                          wakeLock.release();
+                      }
+                  } catch (Exception ignored) {
+                  }
+              }
+
+              private void loadArtworkAsync(final String urlStr) {
+                  new Thread(() -> {
+                      HttpURLConnection conn = null;
+                      InputStream is = null;
+                      try {
+                          conn = (HttpURLConnection) new URL(urlStr).openConnection();
+                          conn.setConnectTimeout(5000);
+                          conn.setReadTimeout(5000);
+                          conn.setDoInput(true);
+                          conn.connect();
+                          is = conn.getInputStream();
+                          Bitmap bmp = BitmapFactory.decodeStream(is);
+                          if (bmp != null && urlStr.equals(currentArtworkUrl)) {
+                              int maxDim = 512;
+                              if (bmp.getWidth() > maxDim || bmp.getHeight() > maxDim) {
+                                  float scale = Math.min(
+                                      (float) maxDim / bmp.getWidth(),
+                                      (float) maxDim / bmp.getHeight()
+                                  );
+                                  bmp = Bitmap.createScaledBitmap(
+                                      bmp,
+                                      Math.max(1, Math.round(bmp.getWidth() * scale)),
+                                      Math.max(1, Math.round(bmp.getHeight() * scale)),
+                                      true
+                                  );
+                              }
+                              cachedArtwork = bmp;
+                              updateSessionAndNotification(false);
+                          }
+                      } catch (Exception ignored) {
+                      } finally {
+                          try { if (is != null) is.close(); } catch (Exception ignored) {}
+                          if (conn != null) conn.disconnect();
+                      }
+                  }).start();
+              }
+
+              private void updatePlaybackState() {
+                  if (mediaSession == null) return;
+                  long actions = PlaybackState.ACTION_PLAY
+                      | PlaybackState.ACTION_PAUSE
+                      | PlaybackState.ACTION_PLAY_PAUSE
+                      | PlaybackState.ACTION_SKIP_TO_NEXT
+                      | PlaybackState.ACTION_SKIP_TO_PREVIOUS
+                      | PlaybackState.ACTION_SEEK_TO
+                      | PlaybackState.ACTION_STOP;
+                  PlaybackState state = new PlaybackState.Builder()
+                      .setActions(actions)
+                      .setState(
+                          isPlaying ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED,
+                          positionMs,
+                          isPlaying ? 1.0f : 0.0f
+                      )
+                      .build();
+                  mediaSession.setPlaybackState(state);
+              }
+
+              private void updateSessionAndNotification(boolean forceStartForeground) {
+                  if (mediaSession == null) return;
+                  updatePlaybackState();
+
+                  MediaMetadata.Builder meta = new MediaMetadata.Builder()
+                      .putString(MediaMetadata.METADATA_KEY_TITLE, currentTitle)
+                      .putString(MediaMetadata.METADATA_KEY_ARTIST, currentArtist)
+                      .putString(MediaMetadata.METADATA_KEY_ALBUM, currentAlbum);
+                  if (durationMs > 0) {
+                      meta.putLong(MediaMetadata.METADATA_KEY_DURATION, durationMs);
+                  }
+                  if (cachedArtwork != null) {
+                      meta.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, cachedArtwork);
+                      meta.putBitmap(MediaMetadata.METADATA_KEY_ART, cachedArtwork);
+                  }
+                  mediaSession.setMetadata(meta.build());
+
+                  Notification notif = buildNotification();
+                  NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+
+                  try {
+                      if (isPlaying || forceStartForeground || !isForeground) {
+                          if (Build.VERSION.SDK_INT >= 29) {
+                              startForeground(NOTIF_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+                          } else {
+                              startForeground(NOTIF_ID, notif);
+                          }
+                          isForeground = true;
+                          if (!isPlaying) {
+                              stopForeground(false);
+                              if (nm != null) nm.notify(NOTIF_ID, notif);
+                          }
+                      } else if (nm != null) {
+                          nm.notify(NOTIF_ID, notif);
+                      }
+                  } catch (Exception e) {
+                      if (nm != null) {
+                          try { nm.notify(NOTIF_ID, notif); } catch (Exception ignored) {}
+                      }
+                  }
+              }
+
+              private PendingIntent actionIntent(String action, int reqCode) {
+                  Intent i = new Intent(this, MediaPlaybackService.class);
+                  i.setAction(action);
+                  int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                      flags |= PendingIntent.FLAG_IMMUTABLE;
+                  }
+                  return PendingIntent.getService(this, reqCode, i, flags);
+              }
+
+              private Notification buildNotification() {
+                  Intent launch = new Intent(this, MainActivity.class);
+                  launch.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                  int contentFlags = PendingIntent.FLAG_UPDATE_CURRENT;
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                      contentFlags |= PendingIntent.FLAG_IMMUTABLE;
+                  }
+                  PendingIntent contentPi = PendingIntent.getActivity(this, 0, launch, contentFlags);
+
+                  Notification.Builder b = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                      ? new Notification.Builder(this, CHANNEL_ID)
+                      : new Notification.Builder(this);
+
+                  b.setContentTitle(currentTitle)
+                      .setContentText(currentArtist)
+                      .setSubText("1chai65 Watch")
+                      .setSmallIcon(android.R.drawable.ic_media_play)
+                      .setContentIntent(contentPi)
+                      .setVisibility(Notification.VISIBILITY_PUBLIC)
+                      .setOngoing(isPlaying)
+                      .setOnlyAlertOnce(true)
+                      .setShowWhen(false);
+
+                  if (cachedArtwork != null) {
+                      b.setLargeIcon(cachedArtwork);
+                  }
+
+                  b.addAction(new Notification.Action.Builder(
+                      android.R.drawable.ic_media_previous, "Trước", actionIntent(ACTION_PREV, 1)
+                  ).build());
+                  b.addAction(new Notification.Action.Builder(
+                      isPlaying ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play,
+                      isPlaying ? "Tạm dừng" : "Phát",
+                      actionIntent(ACTION_PLAY_PAUSE, 2)
+                  ).build());
+                  b.addAction(new Notification.Action.Builder(
+                      android.R.drawable.ic_media_next, "Tiếp", actionIntent(ACTION_NEXT, 3)
+                  ).build());
+                  b.addAction(new Notification.Action.Builder(
+                      android.R.drawable.ic_menu_close_clear_cancel, "Đóng", actionIntent(ACTION_STOP, 4)
+                  ).build());
+
+                  Notification.MediaStyle style = new Notification.MediaStyle()
+                      .setMediaSession(mediaSession.getSessionToken())
+                      .setShowActionsInCompactView(0, 1, 2);
+                  b.setStyle(style);
+
+                  return b.build();
+              }
+
+              private void createChannel() {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                      NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                      if (nm != null && nm.getNotificationChannel(CHANNEL_ID) == null) {
+                          NotificationChannel ch = new NotificationChannel(
+                              CHANNEL_ID,
+                              "Phát nhạc nền 1chai65",
+                              NotificationManager.IMPORTANCE_LOW
+                          );
+                          ch.setDescription("Giữ nhạc phát liên tục và hiển thị điều khiển ngoài màn hình khóa");
+                          ch.setShowBadge(false);
+                          ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+                          nm.createNotificationChannel(ch);
+                      }
+                  }
+              }
+
+              private void stopSelfCleanly() {
+                  try {
+                      stopForeground(true);
+                  } catch (Exception ignored) {
+                  }
+                  isForeground = false;
+                  NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                  if (nm != null) {
+                      try { nm.cancel(NOTIF_ID); } catch (Exception ignored) {}
+                  }
+                  stopSelf();
+              }
+
+              @Override
+              public void onTaskRemoved(Intent rootIntent) {
+                  if (!isPlaying) {
+                      stopSelfCleanly();
+                  }
+                  super.onTaskRemoved(rootIntent);
+              }
+
+              @Override
+              public void onDestroy() {
+                  updateWakeLock(false);
+                  if (mediaSession != null) {
+                      mediaSession.setActive(false);
+                      mediaSession.release();
+                      mediaSession = null;
+                  }
+                  super.onDestroy();
+              }
+
+              @Override
+              public IBinder onBind(Intent intent) {
+                  return null;
+              }
+          }
+          EOF
+
           cat << 'EOF' > android/app/src/main/java/com/vnthanyeu/watchplus/MainActivity.java
           package com.vnthanyeu.watchplus;
 
@@ -180,15 +602,20 @@ jobs:
           import android.os.Build;
           import android.os.Bundle;
           import android.provider.Settings;
+          import android.view.HapticFeedbackConstants;
+          import android.view.InputDevice;
+          import android.view.MotionEvent;
           import android.view.View;
           import android.view.WindowManager;
           import android.webkit.JavascriptInterface;
+          import android.webkit.WebView;
           import androidx.core.app.ActivityCompat;
           import androidx.core.content.ContextCompat;
           import androidx.core.view.WindowCompat;
           import androidx.core.view.WindowInsetsCompat;
           import androidx.core.view.WindowInsetsControllerCompat;
           import com.getcapacitor.BridgeActivity;
+          import org.json.JSONObject;
           import java.util.ArrayList;
           import java.util.List;
 
@@ -202,12 +629,20 @@ jobs:
                   try {
                       getWindow().getDecorView().setBackgroundColor(android.graphics.Color.BLACK);
                       if (getBridge() != null && getBridge().getWebView() != null) {
-                          getBridge().getWebView().setBackgroundColor(android.graphics.Color.BLACK);
-                          getBridge().getWebView().addJavascriptInterface(new WatchAndroidBridge(), "WatchAndroid");
+                          WebView webView = getBridge().getWebView();
+                          webView.setBackgroundColor(android.graphics.Color.BLACK);
+                          webView.addJavascriptInterface(new WatchAndroidBridge(), "WatchAndroid");
+                          MediaPlaybackService.attachWebView(webView);
                       }
                   } catch (Exception ignored) {
                   }
                   requestWatchPermissions();
+              }
+
+              @Override
+              public void onDestroy() {
+                  MediaPlaybackService.attachWebView(null);
+                  super.onDestroy();
               }
 
               @Override
@@ -216,6 +651,36 @@ jobs:
                   if (hasFocus) {
                       enableImmersiveFullscreen();
                   }
+              }
+
+              @Override
+              public boolean dispatchGenericMotionEvent(MotionEvent event) {
+                  if (event != null &&
+                      event.getAction() == MotionEvent.ACTION_SCROLL &&
+                      (event.getSource() & InputDevice.SOURCE_ROTARY_ENCODER) != 0) {
+                      final float delta = -event.getAxisValue(MotionEvent.AXIS_SCROLL);
+                      if (Math.abs(delta) > 0.001f) {
+                          try {
+                              if (getBridge() != null) {
+                                  final WebView webView = getBridge().getWebView();
+                                  if (webView != null) {
+                                      webView.performHapticFeedback(
+                                          HapticFeedbackConstants.CLOCK_TICK,
+                                          HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING
+                                      );
+                                      final String js =
+                                          "window.dispatchEvent(new CustomEvent('watch-rotary',{detail:{delta:"
+                                              + delta
+                                              + ",source:'native',mode:'auto'}}));";
+                                      webView.post(() -> webView.evaluateJavascript(js, null));
+                                      return true;
+                                  }
+                              }
+                          } catch (Exception ignored) {
+                          }
+                      }
+                  }
+                  return super.dispatchGenericMotionEvent(event);
               }
 
               private void enableImmersiveFullscreen() {
@@ -264,6 +729,7 @@ jobs:
 
                   if (Build.VERSION.SDK_INT >= 33) {
                       addIfMissing(needed, Manifest.permission.READ_MEDIA_AUDIO);
+                      addIfMissing(needed, Manifest.permission.POST_NOTIFICATIONS);
                   } else {
                       addIfMissing(needed, Manifest.permission.READ_EXTERNAL_STORAGE);
                   }
@@ -307,6 +773,40 @@ jobs:
                               );
                           }
                       });
+                  }
+
+                  @JavascriptInterface
+                  public void syncMediaState(String json) {
+                      try {
+                          JSONObject obj = new JSONObject(json);
+                          boolean playing = obj.optBoolean("isPlaying", false);
+                          Intent svc = new Intent(MainActivity.this, MediaPlaybackService.class);
+                          svc.setAction(MediaPlaybackService.ACTION_UPDATE);
+                          svc.putExtra("title", obj.optString("title", "1chai65 Watch"));
+                          svc.putExtra("artist", obj.optString("artist", "1chai65"));
+                          svc.putExtra("album", obj.optString("album", "1chai65 Watch"));
+                          svc.putExtra("artworkUrl", obj.optString("artworkUrl", ""));
+                          svc.putExtra("isPlaying", playing);
+                          svc.putExtra("positionMs", obj.optLong("positionMs", 0L));
+                          svc.putExtra("durationMs", obj.optLong("durationMs", 0L));
+                          svc.putExtra("asForeground", playing);
+                          if (playing && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                              ContextCompat.startForegroundService(MainActivity.this, svc);
+                          } else {
+                              startService(svc);
+                          }
+                      } catch (Exception ignored) {
+                      }
+                  }
+
+                  @JavascriptInterface
+                  public void stopMediaService() {
+                      try {
+                          Intent svc = new Intent(MainActivity.this, MediaPlaybackService.class);
+                          svc.setAction(MediaPlaybackService.ACTION_STOP);
+                          startService(svc);
+                      } catch (Exception ignored) {
+                      }
                   }
 
                   @JavascriptInterface

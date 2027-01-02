@@ -6,6 +6,7 @@ import {
   Copy,
   Download,
   ExternalLink,
+  Gauge,
   Headphones,
   LogOut,
   Repeat,
@@ -31,6 +32,7 @@ import {
   PlaybackSpeed,
   RepeatMode,
   SleepTimerMinutes,
+  Song,
   WaveTheme,
 } from '../types/music';
 import {
@@ -40,12 +42,16 @@ import {
   SOCIAL_LINKS,
   WAVE_THEMES,
 } from '../utils/musicUtils';
+import { CockpitHudModal } from './CockpitHudModal';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface WatchMenuViewProps {
   waveTheme: WaveTheme;
   bgEffect: BgEffect;
   accentColor: AccentColor;
+  currentSong: Song | null;
+  isPlaying: boolean;
+  progressRatio: number;
   isShuffle: boolean;
   repeatMode: RepeatMode;
   offlineMode: boolean;
@@ -71,6 +77,9 @@ interface WatchMenuViewProps {
   onChangeAccent: (color: AccentColor) => void;
   onToggleShuffle: () => void;
   onCycleRepeat: () => void;
+  onTogglePlay: () => void;
+  onPrev: () => void;
+  onNext: () => void;
   onToggleWakeLock: () => void;
   onChangeVolume: (volume: number) => void;
   onChangeEq: (preset: EqPreset) => void;
@@ -156,10 +165,16 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
   onLeaveRoom,
   shapeMode,
   onChangeShapeMode,
+  currentSong,
+  isPlaying,
+  progressRatio,
+  onTogglePlay,
+  onPrev,
+  onNext,
   onToast,
 }) => {
   const m = useWatchMetrics();
-  const [activePopup, setActivePopup] = useState<'none' | 'tuner' | 'effects' | 'listen' | 'apk'>('none');
+  const [activePopup, setActivePopup] = useState<'none' | 'tuner' | 'effects' | 'listen' | 'apk' | 'hud'>('none');
   const [apkTab, setApkTab] = useState<'qr' | 'guide'>('qr');
   const [roomInput, setRoomInput] = useState('');
   const [copied, setCopied] = useState(false);
@@ -264,17 +279,17 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
         {/* Top 2x2 Quick Customize Pill Grid */}
         <section className="space-y-1.5">
           <p
-            className={`font-semibold text-zinc-400 ${m.round ? 'text-center' : ''}`}
+            className={`font-semibold text-white/65 ${m.round ? 'text-center' : ''}`}
             style={{ fontSize: isCompactUI ? 10 : 11 }}
           >
             Tùy chỉnh nhanh
           </p>
           <div className="grid grid-cols-2 gap-1.5">
-            {/* Row 1 Left: Chỉnh nhạc (Neon Pink) */}
+            {/* Row 1 Left: Chỉnh nhạc (Liquid Pink Glass) */}
             <button
               type="button"
               onClick={() => setActivePopup('tuner')}
-              className="w-full rounded-full px-2 flex items-center justify-center gap-1.5 font-bold border border-[#ff6eb0]/70 bg-[#ff2e88] text-white cursor-pointer whitespace-nowrap truncate active:scale-[0.97] transition-transform shadow-[0_0_14px_rgba(255,46,136,0.52)]"
+              className="w-full rounded-full px-2 flex items-center justify-center gap-1.5 font-bold border border-pink-200/45 bg-[#ff2e88]/90 backdrop-blur-xl glass-gloss text-white cursor-pointer whitespace-nowrap truncate active:scale-[0.97] transition-transform shadow-[inset_0_1px_0_rgba(255,255,255,0.48),0_0_16px_rgba(255,46,136,0.46)]"
               style={{ height: btnH, fontSize: isMicro ? 10 : isLarge ? 12.5 : 11 }}
             >
               <SlidersHorizontal
@@ -284,11 +299,11 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
               <span className="truncate">Chỉnh nhạc</span>
             </button>
 
-            {/* Row 1 Right: Hiệu ứng (Cyan) */}
+            {/* Row 1 Right: Hiệu ứng (Liquid Cyan Glass) */}
             <button
               type="button"
               onClick={() => setActivePopup('effects')}
-              className="w-full rounded-full px-2 flex items-center justify-center gap-1.5 font-bold border border-cyan-200/80 bg-[#00f5d4] text-black cursor-pointer whitespace-nowrap truncate active:scale-[0.97] transition-transform shadow-[0_0_14px_rgba(0,245,212,0.48)]"
+              className="w-full rounded-full px-2 flex items-center justify-center gap-1.5 font-bold border border-cyan-100/65 bg-[#00f5d4]/90 backdrop-blur-xl glass-gloss text-black cursor-pointer whitespace-nowrap truncate active:scale-[0.97] transition-transform shadow-[inset_0_1px_0_rgba(255,255,255,0.72),0_0_16px_rgba(0,245,212,0.42)]"
               style={{ height: btnH, fontSize: isMicro ? 10 : isLarge ? 12.5 : 11 }}
             >
               <Sparkles
@@ -298,16 +313,16 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
               <span className="truncate">Hiệu ứng</span>
             </button>
 
-            {/* Row 2 Left: Nghe chung (Purple -> Pink gradient) */}
+            {/* Row 2 Left: Nghe chung (Liquid Purple-Pink Glass) */}
             <button
               type="button"
               onClick={handleOpenListen}
-              className="relative w-full rounded-full px-2 border border-fuchsia-300/45 text-white font-bold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap truncate active:scale-[0.97] transition-transform"
+              className="relative w-full rounded-full px-2 border border-fuchsia-200/45 backdrop-blur-xl glass-gloss text-white font-bold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap truncate active:scale-[0.97] transition-transform"
               style={{
                 height: btnH,
                 fontSize: isMicro ? 10 : isLarge ? 12.5 : 11,
-                background: 'linear-gradient(135deg, #9333ea 0%, #d946ef 48%, #ff2e88 100%)',
-                boxShadow: '0 0 14px rgba(217, 70, 239, 0.42)',
+                background: 'linear-gradient(135deg, rgba(147,51,234,0.88) 0%, rgba(217,70,239,0.86) 48%, rgba(255,46,136,0.9) 100%)',
+                boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.45), 0 0 16px rgba(217, 70, 239, 0.38)',
               }}
             >
               <Headphones
@@ -316,20 +331,20 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
               />
               <span className="truncate">Nghe chung</span>
               {isRoomActive && (
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399] animate-pulse shrink-0" />
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-300 shadow-[0_0_6px_#34d399] animate-pulse shrink-0" />
               )}
             </button>
 
-            {/* Row 2 Right: Tải APK (Blue -> Cyan gradient) */}
+            {/* Row 2 Right: Tải APK (Liquid Blue-Cyan Glass) */}
             <button
               type="button"
               onClick={handleOpenApk}
-              className="w-full rounded-full px-2 border border-sky-200/50 text-white font-bold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap truncate active:scale-[0.97] transition-transform"
+              className="w-full rounded-full px-2 border border-sky-100/50 backdrop-blur-xl glass-gloss text-white font-bold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap truncate active:scale-[0.97] transition-transform"
               style={{
                 height: btnH,
                 fontSize: isMicro ? 10 : isLarge ? 12.5 : 11,
-                background: 'linear-gradient(135deg, #2563eb 0%, #0ea5e9 52%, #00f5d4 100%)',
-                boxShadow: '0 0 14px rgba(14, 165, 233, 0.44)',
+                background: 'linear-gradient(135deg, rgba(37,99,235,0.9) 0%, rgba(14,165,233,0.88) 52%, rgba(0,245,212,0.88) 100%)',
+                boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.48), 0 0 16px rgba(14, 165, 233, 0.42)',
               }}
             >
               <Download
@@ -339,6 +354,29 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
               <span className="truncate">Tải APK</span>
             </button>
           </div>
+
+          {/* Row 3 Full-width: Buồng lái HUD (Tốc độ GPS + Lật gương kính lái + Điều khiển mù) */}
+          <button
+            type="button"
+            onClick={() => setActivePopup('hud')}
+            className="relative w-full rounded-full px-3 border border-cyan-100/55 backdrop-blur-xl glass-gloss text-white font-bold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap truncate active:scale-[0.97] transition-transform"
+            style={{
+              height: btnH,
+              fontSize: isMicro ? 10 : isLarge ? 12.5 : 11,
+              background:
+                'linear-gradient(135deg, rgba(14,165,233,0.9) 0%, rgba(0,245,212,0.82) 52%, rgba(255,46,136,0.82) 100%)',
+              boxShadow:
+                'inset 0 1px 0 rgba(255,255,255,0.52), 0 0 18px rgba(0, 245, 212, 0.38)',
+            }}
+          >
+            <Gauge
+              className="shrink-0"
+              style={{ width: isMicro ? 13 : 15, height: isMicro ? 13 : 15 }}
+            />
+            <span className="truncate">
+              {isMicro ? 'Buồng lái HUD' : 'Buồng lái HUD · Tốc độ GPS'}
+            </span>
+          </button>
         </section>
 
         {/* Display Shape Mode (Tự động / Mặt vuông / Mặt tròn) */}
@@ -349,7 +387,7 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
           >
             Kiểu màn hình
           </p>
-          <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-zinc-950 border border-white/10">
+          <div className="grid grid-cols-3 gap-1.5 p-1 rounded-full glass-surface">
             {(
               [
                 { id: 'auto', label: 'Tự động' },
@@ -363,10 +401,10 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
                   key={opt.id}
                   type="button"
                   onClick={() => onChangeShapeMode(opt.id)}
-                  className={`rounded-xl px-1.5 font-semibold flex items-center justify-center gap-1 cursor-pointer transition-all active:scale-95 whitespace-nowrap ${
+                  className={`rounded-full px-1.5 font-semibold flex items-center justify-center gap-1 cursor-pointer transition-all active:scale-95 whitespace-nowrap ${
                     active
-                      ? 'text-white shadow-sm'
-                      : 'text-zinc-400 hover:text-zinc-200'
+                      ? 'text-white glass-gloss border border-white/35'
+                      : 'text-white/65 hover:text-white border border-transparent'
                   }`}
                   style={{
                     height: isCompactUI ? 30 : 34,
@@ -375,7 +413,7 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
                       ? {
                           backgroundColor: ACCENT_THEMES[accentColor].hex,
                           color: ACCENT_THEMES[accentColor].contrastText,
-                          boxShadow: `0 0 10px ${ACCENT_THEMES[accentColor].glow}`,
+                          boxShadow: `inset 0 1px 0 rgba(255,255,255,0.45), 0 0 12px ${ACCENT_THEMES[accentColor].glow}`,
                         }
                       : undefined),
                   }}
@@ -407,10 +445,10 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
                   onClick={() => onChangeTheme(theme.id)}
                   aria-label={theme.label}
                   title={theme.label}
-                  className={`rounded-2xl flex items-center justify-center border transition-transform active:scale-95 cursor-pointer ${
+                  className={`rounded-2xl flex items-center justify-center transition-transform active:scale-95 cursor-pointer ${
                     active
-                      ? 'bg-zinc-800 border-white'
-                      : 'bg-zinc-950 border-white/10'
+                      ? 'glass-surface border-white/75'
+                      : 'glass-chip'
                   }`}
                   style={{ height: btnH }}
                 >
@@ -436,8 +474,8 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
             <button
               type="button"
               onClick={onToggleShuffle}
-              className={`rounded-2xl px-2 flex items-center justify-center gap-1.5 font-semibold border cursor-pointer transition-colors whitespace-nowrap ${
-                isShuffle ? 'text-white' : 'bg-zinc-950 border-white/10 text-zinc-300'
+              className={`rounded-2xl px-2 flex items-center justify-center gap-1.5 font-semibold cursor-pointer transition-colors whitespace-nowrap ${
+                isShuffle ? 'glass-surface text-white' : 'glass-chip text-zinc-200'
               }`}
               style={{
                 minHeight: btnH,
@@ -458,8 +496,8 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
             <button
               type="button"
               onClick={onCycleRepeat}
-              className={`rounded-2xl px-2 flex items-center justify-center gap-1.5 font-semibold border cursor-pointer transition-colors whitespace-nowrap ${
-                repeatMode > 0 ? 'text-white' : 'bg-zinc-950 border-white/10 text-zinc-300'
+              className={`rounded-2xl px-2 flex items-center justify-center gap-1.5 font-semibold cursor-pointer transition-colors whitespace-nowrap ${
+                repeatMode > 0 ? 'glass-surface text-white' : 'glass-chip text-zinc-200'
               }`}
               style={{
                 minHeight: btnH,
@@ -495,10 +533,10 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
             <button
               type="button"
               onClick={onToggleWakeLock}
-              className={`w-full rounded-2xl px-3 border flex items-center justify-between font-semibold cursor-pointer ${
+              className={`w-full rounded-2xl px-3 flex items-center justify-between font-semibold cursor-pointer ${
                 wakeLockEnabled
-                  ? 'bg-amber-500/15 border-amber-400/60 text-amber-300'
-                  : 'bg-zinc-950 border-white/10 text-zinc-300'
+                  ? 'bg-amber-500/20 backdrop-blur-xl border border-amber-300/60 text-amber-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]'
+                  : 'glass-chip text-zinc-200'
               }`}
               style={{ minHeight: btnH, fontSize: isMicro ? 11 : 12 }}
             >
@@ -529,7 +567,7 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
               href={SOCIAL_LINKS.facebook}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-xl bg-zinc-950 border border-white/10 text-zinc-200 font-semibold flex items-center justify-center"
+              className="rounded-full glass-chip text-zinc-100 font-semibold flex items-center justify-center active:scale-95"
               style={{ height: btnH - 4, fontSize: isMicro ? 10 : 11 }}
             >
               Facebook
@@ -538,7 +576,7 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
               href={SOCIAL_LINKS.tiktok}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-xl bg-zinc-950 border border-white/10 text-zinc-200 font-semibold flex items-center justify-center"
+              className="rounded-full glass-chip text-zinc-100 font-semibold flex items-center justify-center active:scale-95"
               style={{ height: btnH - 4, fontSize: isMicro ? 10 : 11 }}
             >
               TikTok
@@ -547,7 +585,7 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
               href={SOCIAL_LINKS.zalo}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-xl bg-zinc-950 border border-white/10 text-zinc-200 font-semibold flex items-center justify-center"
+              className="rounded-full glass-chip text-zinc-100 font-semibold flex items-center justify-center active:scale-95"
               style={{ height: btnH - 4, fontSize: isMicro ? 10 : 11 }}
             >
               Zalo
@@ -556,15 +594,15 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
         </section>
       </div>
 
-      {/* Popup 1: Chỉnh nhạc (Dark Glassmorphism) */}
+      {/* Popup 1: Chỉnh nhạc (Liquid Glass) */}
       {activePopup === 'tuner' && (
         <div
-          className="absolute inset-0 z-[100] bg-black/82 backdrop-blur-sm flex items-center justify-center p-2"
+          className="absolute inset-0 z-[100] glass-backdrop flex items-center justify-center p-2"
           data-no-swipe="true"
           onClick={closePopup}
         >
           <div
-            className={`w-full watch-scroll glass-surface text-left ${popupRadiusCls}`}
+            className={`w-full watch-scroll glass-modal text-left ${popupRadiusCls}`}
             style={{
               maxWidth: popupMaxW,
               maxHeight: popupMaxH,
@@ -591,7 +629,7 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
                 type="button"
                 onClick={closePopup}
                 aria-label="Đóng"
-                className="rounded-lg bg-zinc-800/90 text-zinc-300 flex items-center justify-center shrink-0 cursor-pointer hover:text-white active:scale-95"
+                className="rounded-full glass-chip text-zinc-200 flex items-center justify-center shrink-0 cursor-pointer hover:text-white active:scale-95"
                 style={{ width: isMicro ? 24 : 28, height: isMicro ? 24 : 28 }}
               >
                 <X style={{ width: isMicro ? 14 : 16, height: isMicro ? 14 : 16 }} />
@@ -599,12 +637,12 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
             </div>
 
             {/* 1. Volume Slider */}
-            <div className="space-y-1.5 rounded-xl bg-black/40 border border-white/10 p-2.5">
+            <div className="space-y-1.5 rounded-2xl glass-chip p-2.5">
               <div className="flex items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick={handleToggleMute}
-                  className="flex items-center gap-1.5 font-semibold text-zinc-200 cursor-pointer"
+                  className="flex items-center gap-1.5 font-semibold text-zinc-100 cursor-pointer"
                   style={{ fontSize: labelSize }}
                   aria-label={volume === 0 ? 'Bật âm lượng' : 'Tắt tiếng'}
                 >
@@ -624,9 +662,9 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
               </div>
 
               <div className="relative flex items-center h-6">
-                <div className="w-full h-1.5 rounded-full bg-zinc-800 overflow-hidden pointer-events-none">
+                <div className="w-full h-1.5 rounded-full bg-white/15 overflow-hidden pointer-events-none">
                   <div
-                    className="h-full bg-[#ff2e88] rounded-full transition-[width] duration-75"
+                    className="h-full bg-[#ff2e88] rounded-full transition-[width] duration-75 shadow-[0_0_8px_rgba(255,46,136,0.7)]"
                     style={{ width: `${volume}%` }}
                   />
                 </div>
@@ -647,11 +685,28 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
               </div>
             </div>
 
+            {!offlineMode && (
+              <div
+                className="rounded-xl bg-amber-500/14 border border-amber-300/35 px-2.5 py-1.5 text-amber-200 leading-snug text-center"
+                style={{ fontSize: isCompactUI ? 9.5 : 10 }}
+              >
+                Đang nghe SoundCloud: EQ &amp; Tốc độ phát chỉ áp dụng cho nhạc <b>Offline (MP3)</b>.
+              </div>
+            )}
+
             {/* 2. EQ Presets */}
             <div className="space-y-1.5">
-              <p className="font-semibold text-zinc-400" style={{ fontSize: labelSize }}>
-                Bộ chỉnh âm (EQ)
-              </p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-semibold text-white/75" style={{ fontSize: labelSize }}>
+                  Bộ chỉnh âm (EQ)
+                </p>
+                <span
+                  className={`font-semibold ${offlineMode ? 'text-emerald-300' : 'text-amber-300/90'}`}
+                  style={{ fontSize: isCompactUI ? 9 : 9.5 }}
+                >
+                  {offlineMode ? 'Đang bật' : 'Chỉ Offline'}
+                </span>
+              </div>
               <div className="grid grid-cols-2 gap-1.5">
                 {EQ_OPTIONS.map((opt) => {
                   const active = eqPreset === opt.id;
@@ -660,10 +715,10 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
                       key={opt.id}
                       type="button"
                       onClick={() => onChangeEq(opt.id)}
-                      className={`rounded-xl px-1.5 font-semibold border cursor-pointer transition-colors active:scale-[0.97] whitespace-nowrap truncate ${
+                      className={`rounded-full px-1.5 font-semibold border cursor-pointer transition-all active:scale-[0.97] whitespace-nowrap truncate ${
                         active
-                          ? 'bg-[#ff2e88] border-[#ff2e88] text-white shadow-[0_0_12px_rgba(255,46,136,0.45)]'
-                          : 'bg-zinc-950/90 border-white/10 text-zinc-300'
+                          ? 'bg-[#ff2e88]/90 border-pink-200/55 glass-gloss text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_0_14px_rgba(255,46,136,0.45)]'
+                          : 'glass-chip text-zinc-200'
                       }`}
                       style={{ height: optionH, fontSize: optionFontSize }}
                     >
@@ -676,9 +731,17 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
 
             {/* 3. Playback Speed */}
             <div className="space-y-1.5">
-              <p className="font-semibold text-zinc-400" style={{ fontSize: labelSize }}>
-                Tốc độ phát
-              </p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-semibold text-white/75" style={{ fontSize: labelSize }}>
+                  Tốc độ phát
+                </p>
+                <span
+                  className={`font-semibold ${offlineMode ? 'text-emerald-300' : 'text-amber-300/90'}`}
+                  style={{ fontSize: isCompactUI ? 9 : 9.5 }}
+                >
+                  {offlineMode ? 'Đang bật' : 'Chỉ Offline'}
+                </span>
+              </div>
               <div className="grid grid-cols-3 gap-1.5">
                 {SPEED_OPTIONS.map((opt) => {
                   const active = playbackRate === opt.value;
@@ -687,10 +750,10 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
                       key={opt.value}
                       type="button"
                       onClick={() => onChangeSpeed(opt.value)}
-                      className={`rounded-xl font-mono-num font-semibold border cursor-pointer transition-colors active:scale-[0.97] ${
+                      className={`rounded-full font-mono-num font-semibold border cursor-pointer transition-all active:scale-[0.97] ${
                         active
-                          ? 'bg-cyan-400 border-cyan-300 text-black shadow-[0_0_12px_rgba(0,245,212,0.4)]'
-                          : 'bg-zinc-950/90 border-white/10 text-zinc-300'
+                          ? 'bg-[#00f5d4]/90 border-cyan-100/65 glass-gloss text-black shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_0_12px_rgba(0,245,212,0.4)]'
+                          : 'glass-chip text-zinc-200'
                       }`}
                       style={{ height: optionH, fontSize: optionFontSize }}
                     >
@@ -705,7 +768,7 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
                 <p
-                  className="font-semibold text-zinc-400 inline-flex items-center gap-1 truncate"
+                  className="font-semibold text-white/75 inline-flex items-center gap-1 truncate"
                   style={{ fontSize: labelSize }}
                 >
                   <Timer className="w-3 h-3 text-[#ff2e88] shrink-0" />
@@ -728,10 +791,10 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
                       key={opt.value}
                       type="button"
                       onClick={() => onSetSleepTimer(opt.value)}
-                      className={`rounded-xl font-semibold border cursor-pointer transition-colors active:scale-[0.97] whitespace-nowrap ${
+                      className={`rounded-full font-semibold border cursor-pointer transition-all active:scale-[0.97] whitespace-nowrap ${
                         active
-                          ? 'bg-[#ff2e88] border-[#ff6eb0]/70 text-white shadow-[0_0_12px_rgba(255,46,136,0.48)]'
-                          : 'bg-zinc-950/90 border-white/10 text-zinc-300'
+                          ? 'bg-[#ff2e88]/90 border-pink-200/55 glass-gloss text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_0_12px_rgba(255,46,136,0.45)]'
+                          : 'glass-chip text-zinc-200'
                       }`}
                       style={{ height: optionH, fontSize: optionFontSize }}
                     >
@@ -742,20 +805,11 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
               </div>
             </div>
 
-            {!offlineMode && (
-              <p
-                className="text-zinc-400 leading-snug text-center"
-                style={{ fontSize: isMicro ? 9.5 : 10 }}
-              >
-                Âm lượng áp dụng chung · EQ &amp; tốc độ cho nhạc Offline
-              </p>
-            )}
-
             {/* Close Button */}
             <button
               type="button"
               onClick={closePopup}
-              className="w-full rounded-xl bg-zinc-800/95 border border-white/15 text-white font-semibold cursor-pointer hover:bg-zinc-700 active:scale-[0.98] shrink-0"
+              className="w-full rounded-full glass-chip text-white font-semibold cursor-pointer hover:bg-white/15 active:scale-[0.98] shrink-0"
               style={{ height: isMicro ? 34 : isLarge ? 42 : 38, fontSize: isMicro ? 11 : 12.5 }}
             >
               Đóng
@@ -764,15 +818,15 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
         </div>
       )}
 
-      {/* Popup 2: Hiệu ứng (Dark Glassmorphism) */}
+      {/* Popup 2: Hiệu ứng (Liquid Glass) */}
       {activePopup === 'effects' && (
         <div
-          className="absolute inset-0 z-[100] bg-black/82 backdrop-blur-sm flex items-center justify-center p-2"
+          className="absolute inset-0 z-[100] glass-backdrop flex items-center justify-center p-2"
           data-no-swipe="true"
           onClick={closePopup}
         >
           <div
-            className={`w-full watch-scroll glass-surface text-left ${popupRadiusCls}`}
+            className={`w-full watch-scroll glass-modal text-left ${popupRadiusCls}`}
             style={{
               maxWidth: popupMaxW,
               maxHeight: popupMaxH,
@@ -799,7 +853,7 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
                 type="button"
                 onClick={closePopup}
                 aria-label="Đóng"
-                className="rounded-lg bg-zinc-800/90 text-zinc-300 flex items-center justify-center shrink-0 cursor-pointer hover:text-white active:scale-95"
+                className="rounded-full glass-chip text-zinc-200 flex items-center justify-center shrink-0 cursor-pointer hover:text-white active:scale-95"
                 style={{ width: isMicro ? 24 : 28, height: isMicro ? 24 : 28 }}
               >
                 <X style={{ width: isMicro ? 14 : 16, height: isMicro ? 14 : 16 }} />
@@ -808,7 +862,7 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
 
             {/* 1. Background Effects (5 quick buttons: 3 + 2 balanced grid) */}
             <div className="space-y-1.5">
-              <p className="font-semibold text-zinc-400" style={{ fontSize: labelSize }}>
+              <p className="font-semibold text-white/75" style={{ fontSize: labelSize }}>
                 Hiệu ứng nền
               </p>
               <div className="grid grid-cols-6 gap-1.5">
@@ -820,10 +874,10 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
                       key={opt.id}
                       type="button"
                       onClick={() => onChangeBgEffect(opt.id)}
-                      className={`${spanCls} rounded-xl px-1 font-semibold border cursor-pointer transition-colors active:scale-[0.97] whitespace-nowrap truncate ${
+                      className={`${spanCls} rounded-full px-1 font-semibold border cursor-pointer transition-all active:scale-[0.97] whitespace-nowrap truncate ${
                         active
-                          ? 'bg-[#00f5d4] border-cyan-200 text-black shadow-[0_0_12px_rgba(0,245,212,0.45)]'
-                          : 'bg-zinc-950/90 border-white/10 text-zinc-300'
+                          ? 'bg-[#00f5d4]/90 border-cyan-100/70 glass-gloss text-black shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_0_12px_rgba(0,245,212,0.42)]'
+                          : 'glass-chip text-zinc-200'
                       }`}
                       style={{ height: optionH, fontSize: optionFontSize }}
                     >
@@ -835,8 +889,8 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
             </div>
 
             {/* 2. Primary Accent Color (4 glowing circular dots) */}
-            <div className="space-y-2 rounded-xl bg-black/40 border border-white/10 p-2.5">
-              <p className="font-semibold text-zinc-400" style={{ fontSize: labelSize }}>
+            <div className="space-y-2 rounded-2xl glass-chip p-2.5">
+              <p className="font-semibold text-white/75" style={{ fontSize: labelSize }}>
                 Màu chủ đạo
               </p>
               <div className="grid grid-cols-4 gap-1.5">
@@ -859,12 +913,12 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
                           width: dotSize,
                           height: dotSize,
                           backgroundColor: acc.hex,
-                          boxShadow: `0 0 ${active ? 16 : 9}px ${acc.glow}`,
+                          boxShadow: `inset 0 1px 0 rgba(255,255,255,0.5), 0 0 ${active ? 16 : 9}px ${acc.glow}`,
                         }}
                       />
                       <span
                         className={`leading-none font-medium whitespace-nowrap ${
-                          active ? 'text-white' : 'text-zinc-400'
+                          active ? 'text-white' : 'text-zinc-300/80'
                         }`}
                         style={{ fontSize: isMicro ? 9 : 10 }}
                       >
@@ -880,7 +934,7 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
             <button
               type="button"
               onClick={closePopup}
-              className="w-full rounded-xl bg-zinc-800/95 border border-white/15 text-white font-semibold cursor-pointer hover:bg-zinc-700 active:scale-[0.98] shrink-0"
+              className="w-full rounded-full glass-chip text-white font-semibold cursor-pointer hover:bg-white/15 active:scale-[0.98] shrink-0"
               style={{ height: isMicro ? 34 : isLarge ? 42 : 38, fontSize: isMicro ? 11 : 12.5 }}
             >
               Đóng
@@ -889,15 +943,15 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
         </div>
       )}
 
-      {/* Popup 3: Nghe chung (Dark Glassmorphism) */}
+      {/* Popup 3: Nghe chung (Liquid Glass) */}
       {activePopup === 'listen' && (
         <div
-          className="absolute inset-0 z-[100] bg-black/82 backdrop-blur-sm flex items-center justify-center p-2"
+          className="absolute inset-0 z-[100] glass-backdrop flex items-center justify-center p-2"
           data-no-swipe="true"
           onClick={closePopup}
         >
           <div
-            className={`w-full watch-scroll glass-surface text-left ${popupRadiusCls}`}
+            className={`w-full watch-scroll glass-modal text-left ${popupRadiusCls}`}
             style={{
               maxWidth: popupMaxW,
               maxHeight: popupMaxH,
@@ -916,7 +970,7 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
               >
                 <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399] animate-pulse shrink-0" />
                 <Headphones
-                  className="text-fuchsia-400 shrink-0"
+                  className="text-fuchsia-300 shrink-0"
                   style={{ width: isMicro ? 14 : 16, height: isMicro ? 14 : 16 }}
                 />
                 <span>Nghe chung</span>
@@ -925,7 +979,7 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
                 type="button"
                 onClick={closePopup}
                 aria-label="Đóng"
-                className="rounded-lg bg-zinc-800/90 text-zinc-300 flex items-center justify-center shrink-0 cursor-pointer hover:text-white active:scale-95"
+                className="rounded-full glass-chip text-zinc-200 flex items-center justify-center shrink-0 cursor-pointer hover:text-white active:scale-95"
                 style={{ width: isMicro ? 24 : 28, height: isMicro ? 24 : 28 }}
               >
                 <X style={{ width: isMicro ? 14 : 16, height: isMicro ? 14 : 16 }} />
@@ -933,9 +987,9 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
             </div>
 
             {/* 1. Your 4-digit Room Code + Copy button */}
-            <div className="flex items-center justify-between gap-2 rounded-xl bg-black/45 border border-white/10 px-2.5 py-2">
+            <div className="flex items-center justify-between gap-2 rounded-2xl glass-chip px-2.5 py-2">
               <div className="min-w-0">
-                <p className="text-zinc-400 font-medium leading-none" style={{ fontSize: isMicro ? 9 : 10 }}>
+                <p className="text-white/65 font-medium leading-none" style={{ fontSize: isMicro ? 9 : 10 }}>
                   {isSyncedOtherRoom ? 'Đang đồng bộ phòng' : 'Mã phòng của bạn'}
                 </p>
                 <p
@@ -949,10 +1003,10 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
                 type="button"
                 onClick={handleCopy}
                 aria-label="Sao chép mã phòng"
-                className={`rounded-xl px-2.5 font-semibold border flex items-center gap-1 cursor-pointer active:scale-95 shrink-0 transition-colors ${
+                className={`rounded-full px-2.5 font-semibold border flex items-center gap-1 cursor-pointer active:scale-95 shrink-0 transition-colors ${
                   copied
-                    ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300'
-                    : 'bg-white/10 border-white/15 text-zinc-100 hover:bg-white/15'
+                    ? 'bg-emerald-500/22 border-emerald-300/60 text-emerald-200'
+                    : 'glass-chip text-zinc-100 hover:bg-white/15'
                 }`}
                 style={{ height: isMicro ? 28 : 32, fontSize: isMicro ? 10 : 11 }}
               >
@@ -974,14 +1028,14 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
                 value={roomInput}
                 onChange={(e) => setRoomInput(e.target.value.replace(/\D/g, '').slice(0, 4))}
                 placeholder="Nhập mã phòng..."
-                className="flex-1 min-w-0 rounded-xl bg-black/50 border border-white/15 px-2.5 text-white placeholder:text-zinc-500 font-mono-num focus:outline-none focus:border-[#ff2e88]"
+                className="flex-1 min-w-0 rounded-full glass-input px-3 text-white placeholder:text-white/45 font-mono-num focus:outline-none focus:border-[#ff2e88]"
                 style={{ height: optionH, fontSize: isMicro ? 10.5 : 11.5 }}
               />
               {showProminentLeave && roomInput.length < 4 ? (
                 <button
                   type="button"
                   onClick={onLeaveRoom}
-                  className="rounded-xl px-2.5 bg-gradient-to-r from-red-500 to-orange-500 border border-red-300/60 text-white font-bold cursor-pointer active:scale-95 shrink-0 flex items-center gap-1 whitespace-nowrap shadow-[0_0_12px_rgba(239,68,68,0.5)]"
+                  className="rounded-full px-2.5 bg-gradient-to-r from-red-500 to-orange-500 border border-red-200/60 glass-gloss text-white font-bold cursor-pointer active:scale-95 shrink-0 flex items-center gap-1 whitespace-nowrap shadow-[0_0_12px_rgba(239,68,68,0.45)]"
                   style={{ height: optionH, fontSize: isMicro ? 10 : 11 }}
                 >
                   <LogOut className="w-3.5 h-3.5 shrink-0" />
@@ -990,7 +1044,7 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
               ) : (
                 <button
                   type="submit"
-                  className="rounded-xl px-3 bg-[#ff2e88] border border-[#ff6eb0]/60 text-white font-bold cursor-pointer active:scale-95 shrink-0 shadow-[0_0_12px_rgba(255,46,136,0.45)]"
+                  className="rounded-full px-3 bg-[#ff2e88]/90 border border-pink-200/55 glass-gloss text-white font-bold cursor-pointer active:scale-95 shrink-0 shadow-[0_0_12px_rgba(255,46,136,0.45)]"
                   style={{ height: optionH, fontSize: isMicro ? 10.5 : 11.5 }}
                 >
                   Vào
@@ -999,7 +1053,7 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
             </form>
 
             {/* 3. Connection Status: 2 Avatars + Glowing Soundwave Bridge */}
-            <div className="rounded-xl bg-black/40 border border-white/10 px-2.5 py-2.5">
+            <div className="rounded-2xl glass-chip px-2.5 py-2.5">
               <div className="flex items-center justify-between gap-2">
                 {/* Host / You Avatar */}
                 <div className="flex flex-col items-center gap-1 min-w-0 flex-1">
@@ -1097,7 +1151,7 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
                 <button
                   type="button"
                   onClick={onLeaveRoom}
-                  className="rounded-xl px-2.5 bg-red-500/15 border border-red-400/45 text-red-300 font-semibold cursor-pointer hover:bg-red-500/25 active:scale-[0.98] shrink-0 flex items-center gap-1 whitespace-nowrap"
+                  className="rounded-full px-2.5 bg-red-500/18 border border-red-300/45 text-red-200 font-semibold cursor-pointer hover:bg-red-500/28 active:scale-[0.98] shrink-0 flex items-center gap-1 whitespace-nowrap"
                   style={{ height: isMicro ? 34 : isLarge ? 42 : 38, fontSize: isMicro ? 10 : 11 }}
                 >
                   <LogOut className="w-3 h-3 shrink-0" />
@@ -1107,7 +1161,7 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
               <button
                 type="button"
                 onClick={closePopup}
-                className="flex-1 rounded-xl bg-zinc-800/95 border border-white/15 text-white font-semibold cursor-pointer hover:bg-zinc-700 active:scale-[0.98]"
+                className="flex-1 rounded-full glass-chip text-white font-semibold cursor-pointer hover:bg-white/15 active:scale-[0.98]"
                 style={{ height: isMicro ? 34 : isLarge ? 42 : 38, fontSize: isMicro ? 11 : 12.5 }}
               >
                 Đóng
@@ -1117,15 +1171,15 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
         </div>
       )}
 
-      {/* Popup 4: Tải APK (High-contrast QR Download) */}
+      {/* Popup 4: Tải APK (Liquid Glass QR Download) */}
       {activePopup === 'apk' && (
         <div
-          className="absolute inset-0 z-[100] bg-black/92 backdrop-blur-xl flex items-center justify-center p-2"
+          className="absolute inset-0 z-[100] glass-backdrop flex items-center justify-center p-2"
           data-no-swipe="true"
           onClick={closePopup}
         >
           <div
-            className={`w-full watch-scroll bg-zinc-950/92 backdrop-blur-2xl border border-white/15 shadow-[0_12px_40px_rgba(0,0,0,0.85)] text-left ${popupRadiusCls}`}
+            className={`w-full watch-scroll glass-modal text-left ${popupRadiusCls}`}
             style={{
               maxWidth: popupMaxW,
               maxHeight: m.round ? '80%' : '92%',
@@ -1143,7 +1197,7 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
                 style={{ fontSize: isMicro ? 12 : isLarge ? 15 : 13.5 }}
               >
                 <Download
-                  className="text-sky-400 shrink-0"
+                  className="text-sky-300 shrink-0"
                   style={{ width: isMicro ? 14 : 16, height: isMicro ? 14 : 16 }}
                 />
                 <span>Tải APK</span>
@@ -1152,7 +1206,7 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
                 type="button"
                 onClick={closePopup}
                 aria-label="Đóng"
-                className="rounded-lg bg-zinc-800/95 text-zinc-300 flex items-center justify-center shrink-0 cursor-pointer hover:text-white active:scale-95"
+                className="rounded-full glass-chip text-zinc-200 flex items-center justify-center shrink-0 cursor-pointer hover:text-white active:scale-95"
                 style={{ width: isMicro ? 24 : 28, height: isMicro ? 24 : 28 }}
               >
                 <X style={{ width: isMicro ? 14 : 16, height: isMicro ? 14 : 16 }} />
@@ -1160,14 +1214,14 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
             </div>
 
             {/* Segmented Tab Switcher: Mã QR / Hướng dẫn */}
-            <div className="grid grid-cols-2 gap-1 p-0.5 rounded-xl bg-white/[0.06] border border-white/10 shrink-0">
+            <div className="grid grid-cols-2 gap-1 p-0.5 rounded-full glass-chip shrink-0">
               <button
                 type="button"
                 onClick={() => setApkTab('qr')}
-                className={`rounded-lg font-semibold cursor-pointer transition-colors whitespace-nowrap ${
+                className={`rounded-full font-semibold cursor-pointer transition-all whitespace-nowrap ${
                   apkTab === 'qr'
-                    ? 'bg-sky-500/30 text-sky-200 border border-sky-400/50'
-                    : 'text-zinc-400 hover:text-white border border-transparent'
+                    ? 'bg-sky-500/35 text-sky-100 border border-sky-300/55 shadow-[inset_0_1px_0_rgba(255,255,255,0.3)]'
+                    : 'text-white/60 hover:text-white border border-transparent'
                 }`}
                 style={{ height: isCompactUI ? 26 : 30, fontSize: isCompactUI ? 10 : 11 }}
               >
@@ -1176,10 +1230,10 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
               <button
                 type="button"
                 onClick={() => setApkTab('guide')}
-                className={`rounded-lg font-semibold cursor-pointer transition-colors whitespace-nowrap ${
+                className={`rounded-full font-semibold cursor-pointer transition-all whitespace-nowrap ${
                   apkTab === 'guide'
-                    ? 'bg-cyan-500/25 text-cyan-200 border border-cyan-400/50'
-                    : 'text-zinc-400 hover:text-white border border-transparent'
+                    ? 'bg-cyan-500/30 text-cyan-100 border border-cyan-300/55 shadow-[inset_0_1px_0_rgba(255,255,255,0.3)]'
+                    : 'text-white/60 hover:text-white border border-transparent'
                 }`}
                 style={{ height: isCompactUI ? 26 : 30, fontSize: isCompactUI ? 10 : 11 }}
               >
@@ -1232,12 +1286,12 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
                     href={APK_DOWNLOAD_URL}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex-1 rounded-xl border border-sky-200/55 text-white font-bold flex items-center justify-center gap-1 active:scale-[0.98] transition-transform whitespace-nowrap"
+                    className="flex-1 rounded-full border border-sky-100/55 glass-gloss text-white font-bold flex items-center justify-center gap-1 active:scale-[0.98] transition-transform whitespace-nowrap"
                     style={{
                       height: isMicro ? 34 : isLarge ? 42 : 38,
                       fontSize: isMicro ? 10 : isLarge ? 12 : 11,
-                      background: 'linear-gradient(135deg, #2563eb 0%, #0ea5e9 55%, #00f5d4 100%)',
-                      boxShadow: '0 0 14px rgba(14, 165, 233, 0.5)',
+                      background: 'linear-gradient(135deg, rgba(37,99,235,0.92) 0%, rgba(14,165,233,0.9) 55%, rgba(0,245,212,0.9) 100%)',
+                      boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.48), 0 0 14px rgba(14, 165, 233, 0.45)',
                     }}
                   >
                     <Download className="w-3.5 h-3.5 shrink-0" />
@@ -1248,10 +1302,10 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
                     onClick={handleCopyApkLink}
                     aria-label="Sao chép link APK"
                     title="Sao chép link APK"
-                    className={`rounded-xl px-2.5 border font-semibold cursor-pointer active:scale-[0.98] flex items-center justify-center shrink-0 transition-colors ${
+                    className={`rounded-full px-2.5 border font-semibold cursor-pointer active:scale-[0.98] flex items-center justify-center shrink-0 transition-colors ${
                       copiedApk
-                        ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300'
-                        : 'bg-white/10 border-white/20 text-white hover:bg-white/15'
+                        ? 'bg-emerald-500/22 border-emerald-300/60 text-emerald-200'
+                        : 'glass-chip text-white hover:bg-white/15'
                     }`}
                     style={{ height: isMicro ? 34 : isLarge ? 42 : 38 }}
                   >
@@ -1264,7 +1318,7 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
                   <button
                     type="button"
                     onClick={closePopup}
-                    className="rounded-xl px-2.5 bg-white/10 border border-white/20 text-white font-semibold cursor-pointer hover:bg-white/15 active:scale-[0.98] shrink-0"
+                    className="rounded-full px-2.5 glass-chip text-white font-semibold cursor-pointer hover:bg-white/15 active:scale-[0.98] shrink-0"
                     style={{ height: isMicro ? 34 : isLarge ? 42 : 38, fontSize: isMicro ? 10 : 11 }}
                   >
                     Đóng
@@ -1368,10 +1422,10 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
                   <button
                     type="button"
                     onClick={handleCopyApkLink}
-                    className={`flex-1 rounded-xl border font-bold flex items-center justify-center gap-1 cursor-pointer active:scale-[0.98] whitespace-nowrap ${
+                    className={`flex-1 rounded-full border font-bold flex items-center justify-center gap-1 cursor-pointer active:scale-[0.98] whitespace-nowrap ${
                       copiedApk
-                        ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300'
-                        : 'bg-sky-500/20 border-sky-300/45 text-sky-200 hover:bg-sky-500/30'
+                        ? 'bg-emerald-500/22 border-emerald-300/60 text-emerald-200'
+                        : 'bg-sky-500/24 border-sky-300/50 glass-gloss text-sky-100 hover:bg-sky-500/35'
                     }`}
                     style={{ height: isMicro ? 32 : isLarge ? 40 : 36, fontSize: isCompactUI ? 10 : 11 }}
                   >
@@ -1385,7 +1439,7 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
                   <button
                     type="button"
                     onClick={closePopup}
-                    className="rounded-xl px-3 bg-white/10 border border-white/20 text-white font-semibold cursor-pointer hover:bg-white/15 active:scale-[0.98] shrink-0"
+                    className="rounded-full px-3 glass-chip text-white font-semibold cursor-pointer hover:bg-white/15 active:scale-[0.98] shrink-0"
                     style={{ height: isMicro ? 32 : isLarge ? 40 : 36, fontSize: isCompactUI ? 10 : 11 }}
                   >
                     Đóng
@@ -1395,6 +1449,24 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
             )}
           </div>
         </div>
+      )}
+
+      {/* Popup 5: Buồng lái HUD (Futuristic Speedometer & Windshield Projection) */}
+      {activePopup === 'hud' && (
+        <CockpitHudModal
+          currentSong={currentSong}
+          isPlaying={isPlaying}
+          progressRatio={progressRatio}
+          accentColor={accentColor}
+          wakeLockEnabled={wakeLockEnabled}
+          wakeLockSupported={wakeLockSupported}
+          onTogglePlay={onTogglePlay}
+          onPrev={onPrev}
+          onNext={onNext}
+          onToggleWakeLock={onToggleWakeLock}
+          onClose={closePopup}
+          onToast={onToast}
+        />
       )}
     </>
   );

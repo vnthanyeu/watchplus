@@ -1,4 +1,5 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { AlignLeft } from 'lucide-react';
 import { AccentColor, WaveTheme } from '../types/music';
 import { ACCENT_THEMES } from '../utils/musicUtils';
 
@@ -7,10 +8,11 @@ interface VinylVisualizerProps {
   isSC: boolean;
   waveTheme: WaveTheme;
   accentColor: AccentColor;
+  artworkUrl?: string;
   analyserRef: React.MutableRefObject<AnalyserNode | null>;
   dataArrayRef: React.MutableRefObject<Uint8Array<ArrayBuffer> | null>;
   size: number;
-  onTogglePlay: () => void;
+  onDiscTap: () => void;
 }
 
 function getThemeColors(theme: WaveTheme, accentColor: AccentColor, hueShift: number) {
@@ -65,14 +67,16 @@ export const VinylVisualizer: React.FC<VinylVisualizerProps> = ({
   isSC,
   waveTheme,
   accentColor,
+  artworkUrl,
   analyserRef,
   dataArrayRef,
   size,
-  onTogglePlay,
+  onDiscTap,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const discRef = useRef<HTMLDivElement | null>(null);
   const phaseRef = useRef(0);
+  const [imgErrorUrl, setImgErrorUrl] = useState<string | null>(null);
 
   const isPlayingRef = useRef(isPlaying);
   const isSCRef = useRef(isSC);
@@ -173,17 +177,18 @@ export const VinylVisualizer: React.FC<VinylVisualizerProps> = ({
     return () => cancelAnimationFrame(rafId);
   }, [analyserRef, dataArrayRef, size]);
 
+  const showArt = Boolean(artworkUrl) && imgErrorUrl !== artworkUrl;
   const discSize = Math.round(size * 0.62);
-  const labelSize = Math.round(discSize * 0.36);
+  const labelSize = Math.round(discSize * (showArt ? 0.58 : 0.38));
   const accent = ACCENT_THEMES[accentColor];
 
   return (
     <button
       type="button"
-      onClick={onTogglePlay}
-      aria-label={isPlaying ? 'Tạm dừng nhạc' : 'Phát nhạc'}
-      title={isPlaying ? 'Chạm đĩa để tạm dừng' : 'Chạm đĩa để phát'}
-      className="relative flex items-center justify-center shrink-0 rounded-full focus:outline-none active:scale-[0.97] transition-transform cursor-pointer"
+      onClick={onDiscTap}
+      aria-label="Chạm đĩa để xem lời bài hát đồng bộ"
+      title="Chạm đĩa để xem lời bài hát"
+      className="group relative flex items-center justify-center shrink-0 rounded-full focus:outline-none active:scale-[0.97] transition-transform cursor-pointer"
       style={{ width: size, height: size }}
     >
       <canvas
@@ -204,7 +209,7 @@ export const VinylVisualizer: React.FC<VinylVisualizerProps> = ({
         }}
       >
         <div
-          className="rounded-full flex items-center justify-center animate-vinyl-spin"
+          className="relative rounded-full overflow-hidden flex items-center justify-center animate-vinyl-spin"
           style={{
             width: labelSize,
             height: labelSize,
@@ -213,12 +218,49 @@ export const VinylVisualizer: React.FC<VinylVisualizerProps> = ({
               waveTheme === 'white'
                 ? 'radial-gradient(circle, #f8fafc 0%, #94a3b8 65%, #0f172a 100%)'
                 : accent.discCenter,
-            border: '3px solid #090b10',
+            border: showArt ? '2px solid rgba(255,255,255,0.45)' : '3px solid #090b10',
+            boxShadow: showArt ? '0 0 14px rgba(0,0,0,0.75)' : undefined,
           }}
         >
-          <div className="w-[24%] h-[24%] rounded-full bg-black border border-white/10" />
+          {showArt && (
+            <img
+              src={artworkUrl}
+              alt="Ảnh bìa bài hát"
+              referrerPolicy="no-referrer"
+              onError={() => setImgErrorUrl(artworkUrl ?? null)}
+              className="absolute inset-0 w-full h-full object-cover"
+              draggable={false}
+            />
+          )}
+          {/* Subtle glass highlight sheen over album art */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 rounded-full"
+            style={{
+              background:
+                'linear-gradient(135deg, rgba(255,255,255,0.28) 0%, transparent 45%, rgba(0,0,0,0.24) 100%)',
+            }}
+          />
+          {/* Vinyl center spindle hole */}
+          <div
+            className="relative z-10 rounded-full bg-black border border-white/30 shadow-inner"
+            style={{ width: showArt ? '18%' : '24%', height: showArt ? '18%' : '24%' }}
+          />
         </div>
+
+        {/* Subtle Liquid Glass "Lời" hint pill tucked on bottom rim */}
+        {size >= 96 && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-2 left-1/2 -translate-x-1/2 inline-flex items-center gap-0.5 rounded-full glass-chip px-1.5 py-0.5 text-white/90 font-semibold leading-none shadow-md"
+            style={{ fontSize: size < 130 ? 8.5 : 9.5 }}
+          >
+            <AlignLeft className="w-2.5 h-2.5 opacity-80" />
+            <span>Lời</span>
+          </span>
+        )}
       </div>
     </button>
   );
 };
+

@@ -864,10 +864,10 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
           return (
             <div
               key={entry.key}
-              className={`leading-snug break-words px-2 py-1 rounded-xl ${
+              className={`leading-snug break-words px-2.5 py-1.5 rounded-2xl ${
                 entry.mine
-                  ? 'bg-purple-500/20 border border-purple-400/25 text-white'
-                  : 'bg-zinc-900/75 border border-white/10 text-zinc-200'
+                  ? 'bg-purple-500/26 backdrop-blur-xl border border-purple-300/38 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]'
+                  : 'glass-chip text-zinc-100'
               }`}
             >
               <div>
@@ -987,7 +987,7 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
                   onSend(chip.label);
                 }
               }}
-              className="px-2 py-1 rounded-full glass-surface border border-white/12 text-zinc-200 hover:text-white hover:bg-white/12 active:scale-95 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              className="px-2.5 py-1 rounded-full glass-chip text-zinc-100 hover:text-white hover:bg-white/14 active:scale-95 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
               style={{ fontSize: m.tier === 'micro' ? 9.5 : 10.5 }}
             >
               {chip.label}
@@ -1104,7 +1104,7 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
               onChange={(e) => setDraft(e.target.value)}
               maxLength={300}
               placeholder={activePm ? `Nhắn ${activePm.name}...` : 'Nhắn tin...'}
-              className="flex-1 min-w-0 px-2.5 rounded-full bg-zinc-900/90 border border-white/15 text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#00f5d4]"
+              className="flex-1 min-w-0 px-2.5 rounded-full glass-input text-white placeholder:text-white/45 focus:outline-none focus:border-[#00f5d4]/70"
               style={{ height: btnSize, fontSize: m.bodyPx }}
             />
 
@@ -1118,7 +1118,7 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
               onClick={handleMicClick}
               aria-label="Gửi tin nhắn thoại"
               title="Giữ để ghi, thả để gửi, vuốt trái để hủy; chạm nhanh để khóa rảnh tay"
-              className="rounded-full bg-[#00f5d4]/20 border border-[#00f5d4]/50 text-[#00f5d4] flex items-center justify-center shrink-0 active:scale-95 touch-none select-none cursor-pointer shadow-[0_0_8px_rgba(0,245,212,0.25)]"
+              className="rounded-full bg-[#00f5d4]/22 backdrop-blur-xl border border-[#00f5d4]/55 text-[#00f5d4] flex items-center justify-center shrink-0 active:scale-95 touch-none select-none cursor-pointer shadow-[inset_0_1px_0_rgba(255,255,255,0.38),0_0_12px_rgba(0,245,212,0.28)]"
               style={{ width: btnSize, height: btnSize }}
             >
               <Mic className={m.tier === 'micro' ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
@@ -1127,7 +1127,7 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
             <button
               type="submit"
               aria-label="Gửi tin nhắn"
-              className="rounded-full bg-[#ff2e88] text-white flex items-center justify-center shrink-0 active:scale-95 cursor-pointer shadow-[0_0_10px_rgba(255,46,136,0.45)]"
+              className="rounded-full bg-[#ff2e88] border border-white/35 glass-gloss text-white flex items-center justify-center shrink-0 active:scale-95 cursor-pointer shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_0_12px_rgba(255,46,136,0.48)]"
               style={{ width: btnSize, height: btnSize }}
             >
               <Send className={m.tier === 'micro' ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
@@ -1138,14 +1138,14 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
 
       {/* Online Users Overlay Sheet */}
       {showUsers && (
-        <div className="absolute inset-0 z-20 bg-black/92 backdrop-blur-sm flex items-center justify-center p-3">
+        <div className="absolute inset-0 z-20 glass-backdrop flex items-center justify-center p-3">
           <div
-            className={`w-full max-h-[84%] flex flex-col glass-surface border border-white/15 p-3 ${
-              m.round ? 'rounded-[28px]' : 'rounded-2xl'
+            className={`w-full max-h-[84%] flex flex-col glass-modal p-3 ${
+              m.round ? 'rounded-[28px]' : 'rounded-[24px]'
             }`}
             style={{ maxWidth: m.round ? m.roundModalMaxW : 320 }}
           >
-          <div className="flex items-center justify-between pb-2 border-b border-white/10 shrink-0">
+          <div className="flex items-center justify-between pb-2 border-b border-white/12 shrink-0">
             <span className="text-[12px] font-bold text-white">
               Đang online ({onlineUsers.length})
             </span>
@@ -1153,7 +1153,7 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
               type="button"
               onClick={() => setShowUsers(false)}
               aria-label="Đóng"
-              className="w-7 h-7 rounded-lg bg-zinc-800 text-zinc-300 flex items-center justify-center cursor-pointer"
+              className="w-7 h-7 rounded-full glass-chip text-zinc-200 flex items-center justify-center cursor-pointer active:scale-95"
             >
               <X className="w-4 h-4" />
             </button>
@@ -1213,17 +1213,17 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
 
       {/* Nickname Edit Modal */}
       {showNickModal && (
-        <div className="absolute inset-0 z-30 bg-black/92 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="absolute inset-0 z-30 glass-backdrop flex items-center justify-center p-4">
           <form
             onSubmit={handleSaveNick}
-            className={`w-full space-y-3 glass-surface border border-white/15 p-3.5 ${
-              m.round ? 'rounded-[28px]' : 'rounded-2xl'
+            className={`w-full space-y-3 glass-modal p-3.5 ${
+              m.round ? 'rounded-[28px]' : 'rounded-[24px]'
             }`}
             style={{ maxWidth: m.round ? m.roundModalMaxW : 270 }}
           >
             <div className="text-center">
               <p className="text-[13px] font-bold text-white">Tên hiển thị</p>
-              <p className="text-[10.5px] text-zinc-400">Tối đa 16 ký tự</p>
+              <p className="text-[10.5px] text-zinc-300/80">Tối đa 16 ký tự</p>
             </div>
             <input
               type="text"
@@ -1231,19 +1231,19 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
               onChange={(e) => setNickInput(e.target.value)}
               maxLength={16}
               autoFocus
-              className="w-full h-10 px-3 rounded-xl bg-zinc-900 border border-white/15 text-[13px] text-white text-center focus:outline-none focus:border-purple-400"
+              className="w-full h-10 px-3 rounded-full glass-input text-[13px] text-white text-center focus:outline-none focus:border-purple-300"
             />
             <div className="flex gap-2">
               <button
                 type="button"
                 onClick={() => setShowNickModal(false)}
-                className="flex-1 h-9 rounded-xl bg-zinc-800 text-zinc-200 text-[12px] font-semibold cursor-pointer"
+                className="flex-1 h-9 rounded-full glass-chip text-zinc-100 text-[12px] font-semibold cursor-pointer active:scale-95"
               >
                 Hủy
               </button>
               <button
                 type="submit"
-                className="flex-1 h-9 rounded-xl bg-purple-600 text-white text-[12px] font-semibold cursor-pointer"
+                className="flex-1 h-9 rounded-full bg-purple-500 border border-purple-200/40 glass-gloss text-white text-[12px] font-semibold cursor-pointer active:scale-95"
               >
                 Lưu
               </button>
@@ -1254,24 +1254,24 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
 
       {/* Admin Kick Confirmation Modal */}
       {pendingKick && (
-        <div className="absolute inset-0 z-40 bg-black/92 backdrop-blur-sm flex items-center justify-center p-4 text-center">
+        <div className="absolute inset-0 z-40 glass-backdrop flex items-center justify-center p-4 text-center">
           <div
-            className={`w-full glass-surface border border-white/15 p-3.5 ${
-              m.round ? 'rounded-[28px]' : 'rounded-2xl'
+            className={`w-full glass-modal p-3.5 ${
+              m.round ? 'rounded-[28px]' : 'rounded-[24px]'
             }`}
             style={{ maxWidth: m.round ? m.roundModalMaxW : 260 }}
           >
           <p className="text-[13px] font-semibold text-white">
             Đuổi "{pendingKick.n}"?
           </p>
-          <p className="text-[11px] text-zinc-400 mt-1 mb-3">
+          <p className="text-[11px] text-zinc-300/80 mt-1 mb-3">
             Tạm cấm vào phòng trong 10 phút.
           </p>
           <div className="flex gap-2 w-full">
             <button
               type="button"
               onClick={() => setPendingKick(null)}
-              className="flex-1 h-9 rounded-xl bg-zinc-800 text-white text-[12px] font-semibold cursor-pointer"
+              className="flex-1 h-9 rounded-full glass-chip text-white text-[12px] font-semibold cursor-pointer active:scale-95"
             >
               Hủy
             </button>
@@ -1281,7 +1281,7 @@ export const WatchChatView: React.FC<WatchChatViewProps> = ({
                 onKickUser(pendingKick.id, pendingKick.n);
                 setPendingKick(null);
               }}
-              className="flex-1 h-9 rounded-xl bg-red-600 text-white text-[12px] font-semibold cursor-pointer"
+              className="flex-1 h-9 rounded-full bg-red-500 border border-red-200/50 glass-gloss text-white text-[12px] font-semibold cursor-pointer active:scale-95"
             >
               Đuổi
             </button>

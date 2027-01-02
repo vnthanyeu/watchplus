@@ -405,6 +405,8 @@ export default function App() {
       listenTogetherRoomId={listen.activeRoomId}
       onLeaveListenTogether={listen.leaveRoom}
       sleepTimerActive={player.sleepRemainingSec > 0}
+      volume={player.volume}
+      onChangeVolume={player.setVolume}
     >
       {activeTab === 'player' && (
         <WatchPlayerView
@@ -416,6 +418,7 @@ export default function App() {
           bgEffect={player.bgEffect}
           accentColor={player.accentColor}
           progressRatio={player.progressRatio}
+          currentTimeMs={player.currentTimeMs}
           currentTimeText={player.currentTimeText}
           totalTimeText={player.totalTimeText}
           scStatus={player.scStatus}
@@ -493,6 +496,9 @@ export default function App() {
           waveTheme={player.waveTheme}
           bgEffect={player.bgEffect}
           accentColor={player.accentColor}
+          currentSong={player.currentSong}
+          isPlaying={player.isPlaying}
+          progressRatio={player.progressRatio}
           isShuffle={player.isShuffle}
           repeatMode={player.repeatMode}
           offlineMode={player.offlineMode}
@@ -518,6 +524,9 @@ export default function App() {
           onChangeAccent={handleSyncedAccent}
           onToggleShuffle={player.toggleShuffle}
           onCycleRepeat={player.cycleRepeat}
+          onTogglePlay={handleSyncedTogglePlay}
+          onPrev={handleSyncedPrev}
+          onNext={handleSyncedNext}
           onToggleWakeLock={toggleWakeLock}
           onChangeVolume={player.setVolume}
           onChangeEq={player.setEqPreset}

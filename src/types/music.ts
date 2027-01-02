@@ -39,6 +39,7 @@ export interface Song {
   isSC: boolean;
   scIndex?: number;
   src?: string;
+  artworkUrl?: string;
   isLoadedMeta: boolean;
 }
 
@@ -81,8 +82,10 @@ export type ChatConnectionStatus = 'idle' | 'connecting' | 'on' | 'err';
 export interface SCWidgetSound {
   title?: string;
   duration?: number;
+  artwork_url?: string;
   user?: {
     username?: string;
+    avatar_url?: string;
   };
 }
 
