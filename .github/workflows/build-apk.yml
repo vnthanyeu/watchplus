@@ -152,6 +152,7 @@ jobs:
           const perms = [
             "    <uses-permission android:name=\"android.permission.BLUETOOTH\" android:maxSdkVersion=\"30\" />",
             "    <uses-permission android:name=\"android.permission.BLUETOOTH_ADMIN\" android:maxSdkVersion=\"30\" />",
+            "    <uses-permission android:name=\"android.permission.ACCESS_COARSE_LOCATION\" />",
             "    <uses-permission android:name=\"android.permission.ACCESS_FINE_LOCATION\" />",
             "    <uses-permission android:name=\"android.permission.BLUETOOTH_CONNECT\" />",
             "    <uses-permission android:name=\"android.permission.BLUETOOTH_SCAN\" />",
@@ -631,6 +632,7 @@ jobs:
                       if (getBridge() != null && getBridge().getWebView() != null) {
                           WebView webView = getBridge().getWebView();
                           webView.setBackgroundColor(android.graphics.Color.BLACK);
+                          webView.getSettings().setGeolocationEnabled(true);
                           webView.addJavascriptInterface(new WatchAndroidBridge(), "WatchAndroid");
                           MediaPlaybackService.attachWebView(webView);
                       }
@@ -724,6 +726,7 @@ jobs:
                       addIfMissing(needed, Manifest.permission.BLUETOOTH_CONNECT);
                       addIfMissing(needed, Manifest.permission.BLUETOOTH_SCAN);
                   }
+                  addIfMissing(needed, Manifest.permission.ACCESS_COARSE_LOCATION);
                   addIfMissing(needed, Manifest.permission.ACCESS_FINE_LOCATION);
                   addIfMissing(needed, Manifest.permission.RECORD_AUDIO);
 

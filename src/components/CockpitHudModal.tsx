@@ -93,9 +93,12 @@ export const CockpitHudModal: React.FC<CockpitHudModalProps> = ({
   const [headingDeg, setHeadingDeg] = useState<number | null>(null);
   const [tripMeters, setTripMeters] = useState(0);
   const [elapsedSec, setElapsedSec] = useState(0);
-  const [gpsStatus, setGpsStatus] = useState<'searching' | 'ready' | 'denied' | 'unsupported'>(
+  const [gpsStatus, setGpsStatus] = useState<'searching' | 'ready' | 'weak' | 'denied' | 'blocked' | 'insecure' | 'unsupported'>(
     () => (typeof navigator !== 'undefined' && 'geolocation' in navigator ? 'searching' : 'unsupported'),
   );
+  const [gpsAccuracyM, setGpsAccuracyM] = useState<number | null>(null);
+  const [gpsMode, setGpsMode] = useState<'high' | 'low'>('high');
+  const [gpsRetryKey, setGpsRetryKey] = useState(0);
 
   const lastCoordRef = useRef<{ lat: number; lon: number; ts: number } | null>(null);
   const demoPhaseRef = useRef(0);
@@ -108,72 +111,133 @@ export const CockpitHudModal: React.FC<CockpitHudModalProps> = ({
     return () => clearInterval(id);
   }, []);
 
-  // Real GPS tracking when NOT in Demo simulation mode
+  // Real GPS tracking when NOT in Demo simulation mode (high-accuracy first, automatic Wi-Fi/cell fallback)
   useEffect(() => {
     if (demoMode) return;
+    if (typeof window !== 'undefined' && window.isSecureContext === false && !window.WatchAndroid) {
+      setGpsStatus('insecure');
+      return;
+    }
     if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
       setGpsStatus('unsupported');
       return;
     }
 
+    let cancelled = false;
+    let watchId: number | null = null;
+    let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
     setGpsStatus('searching');
+    setGpsAccuracyM(null);
     lastCoordRef.current = null;
 
-    const watchId = navigator.geolocation.watchPosition(
-      (pos) => {
-        setGpsStatus('ready');
-        const { latitude, longitude, speed, heading } = pos.coords;
-        const now = pos.timestamp || Date.now();
+    const handleSuccess = (pos: GeolocationPosition) => {
+      if (cancelled) return;
+      if (fallbackTimer) {
+        clearTimeout(fallbackTimer);
+        fallbackTimer = null;
+      }
+      setGpsStatus('ready');
+      const { latitude, longitude, speed, heading, accuracy } = pos.coords;
+      if (typeof accuracy === 'number' && Number.isFinite(accuracy)) {
+        setGpsAccuracyM(Math.max(1, Math.round(accuracy)));
+      }
+      const now = pos.timestamp || Date.now();
 
-        let nextKmh = 0;
-        if (typeof speed === 'number' && Number.isFinite(speed) && speed >= 0) {
-          nextKmh = speed * 3.6;
-        }
+      let nextKmh = 0;
+      if (typeof speed === 'number' && Number.isFinite(speed) && speed >= 0) {
+        nextKmh = speed * 3.6;
+      }
 
-        if (lastCoordRef.current) {
-          const dist = haversineMeters(
-            lastCoordRef.current.lat,
-            lastCoordRef.current.lon,
-            latitude,
-            longitude,
-          );
-          const dtSec = Math.max(0.2, (now - lastCoordRef.current.ts) / 1000);
-          // Filter GPS jitter below 1.8m
-          if (dist >= 1.8 && dist <= 400) {
-            setTripMeters((prev) => prev + dist);
-            if (!(typeof speed === 'number' && speed >= 0)) {
-              nextKmh = (dist / dtSec) * 3.6;
-            }
+      if (lastCoordRef.current) {
+        const dist = haversineMeters(
+          lastCoordRef.current.lat,
+          lastCoordRef.current.lon,
+          latitude,
+          longitude,
+        );
+        const dtSec = Math.max(0.2, (now - lastCoordRef.current.ts) / 1000);
+        // Filter GPS jitter below 1.8m
+        if (dist >= 1.8 && dist <= 400) {
+          setTripMeters((prev) => prev + dist);
+          if (!(typeof speed === 'number' && speed >= 0)) {
+            nextKmh = (dist / dtSec) * 3.6;
           }
         }
-        lastCoordRef.current = { lat: latitude, lon: longitude, ts: now };
+      }
+      lastCoordRef.current = { lat: latitude, lon: longitude, ts: now };
 
-        const clamped = nextKmh < 1.2 ? 0 : Math.min(299, Math.round(nextKmh));
-        setSpeedKmh(clamped);
-        setMaxSpeedKmh((prev) => Math.max(prev, clamped));
+      const clamped = nextKmh < 1.2 ? 0 : Math.min(299, Math.round(nextKmh));
+      setSpeedKmh(clamped);
+      setMaxSpeedKmh((prev) => Math.max(prev, clamped));
 
-        if (typeof heading === 'number' && Number.isFinite(heading) && clamped >= 2) {
-          setHeadingDeg(Math.round(((heading % 360) + 360) % 360));
-        }
-      },
-      (err) => {
-        if (err.code === err.PERMISSION_DENIED) {
-          setGpsStatus('denied');
-        } else {
-          setGpsStatus('searching');
-        }
-      },
-      {
-        enableHighAccuracy: true,
-        maximumAge: 1000,
-        timeout: 12000,
-      },
-    );
+      if (typeof heading === 'number' && Number.isFinite(heading) && clamped >= 2) {
+        setHeadingDeg(Math.round(((heading % 360) + 360) % 360));
+      }
+    };
+
+    const startWatch = (highAccuracy: boolean) => {
+      if (cancelled) return;
+      if (!highAccuracy && fallbackTimer) {
+        clearTimeout(fallbackTimer);
+        fallbackTimer = null;
+      }
+      if (watchId !== null) {
+        navigator.geolocation.clearWatch(watchId);
+        watchId = null;
+      }
+      setGpsMode(highAccuracy ? 'high' : 'low');
+
+      watchId = navigator.geolocation.watchPosition(
+        handleSuccess,
+        (err) => {
+          if (cancelled) return;
+          const msg = (err.message || '').toLowerCase();
+          if (err.code === err.PERMISSION_DENIED) {
+            if (msg.includes('permissions policy') || msg.includes('disabled in this document')) {
+              setGpsStatus('blocked');
+            } else {
+              setGpsStatus('denied');
+            }
+            return;
+          }
+          // Fallback to Wi-Fi/Cell positioning if high-accuracy GPS times out or is unavailable indoors
+          if (highAccuracy) {
+            startWatch(false);
+          } else {
+            setGpsStatus('weak');
+          }
+        },
+        {
+          enableHighAccuracy: highAccuracy,
+          maximumAge: highAccuracy ? 4000 : 15000,
+          timeout: highAccuracy ? 10000 : 15000,
+        },
+      );
+    };
+
+    startWatch(true);
+
+    // Quick fallback if high-accuracy satellite fix takes too long (common indoors / on desktop)
+    fallbackTimer = setTimeout(() => {
+      if (!cancelled) {
+        startWatch(false);
+      }
+    }, 8500);
 
     return () => {
-      navigator.geolocation.clearWatch(watchId);
+      cancelled = true;
+      if (fallbackTimer) clearTimeout(fallbackTimer);
+      if (watchId !== null) {
+        navigator.geolocation.clearWatch(watchId);
+      }
     };
-  }, [demoMode]);
+  }, [demoMode, gpsRetryKey]);
+
+  const handleRetryGps = () => {
+    if (demoMode) return;
+    setGpsRetryKey((prev) => prev + 1);
+    onToast('Đang dò lại tín hiệu GPS…');
+  };
 
   // Realistic simulated cruising speed & heading for instant desk/indoor testing
   useEffect(() => {
@@ -414,18 +478,54 @@ export const CockpitHudModal: React.FC<CockpitHudModalProps> = ({
             >
               KM/H
             </span>
-            <div className="flex items-center gap-1 mt-1 text-white/60" style={{ fontSize: isCompact ? 8.5 : 10 }}>
+            <button
+              type="button"
+              onClick={handleRetryGps}
+              disabled={demoMode}
+              title={demoMode ? 'Đang chạy mô phỏng' : 'Chạm để dò lại GPS'}
+              className={`flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full transition ${
+                demoMode
+                  ? 'text-white/60 cursor-default'
+                  : 'text-white/75 hover:text-white hover:bg-white/10 cursor-pointer active:scale-95'
+              }`}
+              style={{ fontSize: isCompact ? 8.5 : 9.5 }}
+            >
               <Compass
                 className="w-3 h-3 shrink-0 transition-transform duration-300"
                 style={{
-                  color: speedColor,
+                  color:
+                    !demoMode && (gpsStatus === 'denied' || gpsStatus === 'blocked' || gpsStatus === 'insecure' || gpsStatus === 'unsupported')
+                      ? '#fb7185'
+                      : !demoMode && gpsStatus === 'weak'
+                        ? '#fbbf24'
+                        : speedColor,
                   transform: headingDeg !== null ? `rotate(${headingDeg}deg)` : undefined,
                 }}
               />
-              <span className="font-mono-num font-semibold text-white/85">
-                {headingDeg !== null ? `${compassLabel} ${headingDeg}°` : demoMode ? 'B 0°' : gpsStatus === 'denied' ? 'Chưa cấp GPS' : gpsStatus === 'unsupported' ? 'Không GPS' : 'Dò GPS…'}
+              <span className="font-mono-num font-semibold text-white/90 whitespace-nowrap">
+                {headingDeg !== null
+                  ? `${compassLabel} ${headingDeg}°`
+                  : demoMode
+                    ? 'B 0°'
+                    : gpsStatus === 'ready'
+                      ? gpsAccuracyM !== null
+                        ? `GPS ±${gpsAccuracyM}m`
+                        : 'GPS sẵn sàng'
+                      : gpsStatus === 'denied'
+                        ? 'Chưa cấp GPS'
+                        : gpsStatus === 'blocked'
+                          ? 'Mở tab riêng'
+                          : gpsStatus === 'insecure'
+                            ? 'Cần HTTPS / APK'
+                            : gpsStatus === 'weak'
+                              ? 'GPS yếu · Thử lại'
+                              : gpsStatus === 'unsupported'
+                                ? 'Không GPS'
+                                : gpsMode === 'low'
+                                  ? 'Dò Wi-Fi…'
+                                  : 'Dò GPS…'}
               </span>
-            </div>
+            </button>
           </div>
         </div>
 

@@ -19663,6 +19663,9 @@ var CockpitHudModal = ({ currentSong, isPlaying, progressRatio, accentColor, wak
 	const [tripMeters, setTripMeters] = import_react$1.useState(0);
 	const [elapsedSec, setElapsedSec] = import_react$1.useState(0);
 	const [gpsStatus, setGpsStatus] = import_react$1.useState(() => typeof navigator !== "undefined" && "geolocation" in navigator ? "searching" : "unsupported");
+	const [gpsAccuracyM, setGpsAccuracyM] = import_react$1.useState(null);
+	const [gpsMode, setGpsMode] = import_react$1.useState("high");
+	const [gpsRetryKey, setGpsRetryKey] = import_react$1.useState(0);
 	const lastCoordRef = import_react$1.useRef(null);
 	const demoPhaseRef = import_react$1.useRef(0);
 	import_react$1.useEffect(() => {
@@ -19673,15 +19676,29 @@ var CockpitHudModal = ({ currentSong, isPlaying, progressRatio, accentColor, wak
 	}, []);
 	import_react$1.useEffect(() => {
 		if (demoMode) return;
+		if (typeof window !== "undefined" && window.isSecureContext === false && !window.WatchAndroid) {
+			setGpsStatus("insecure");
+			return;
+		}
 		if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
 			setGpsStatus("unsupported");
 			return;
 		}
+		let cancelled = false;
+		let watchId = null;
+		let fallbackTimer = null;
 		setGpsStatus("searching");
+		setGpsAccuracyM(null);
 		lastCoordRef.current = null;
-		const watchId = navigator.geolocation.watchPosition((pos) => {
+		const handleSuccess = (pos) => {
+			if (cancelled) return;
+			if (fallbackTimer) {
+				clearTimeout(fallbackTimer);
+				fallbackTimer = null;
+			}
 			setGpsStatus("ready");
-			const { latitude, longitude, speed, heading } = pos.coords;
+			const { latitude, longitude, speed, heading, accuracy } = pos.coords;
+			if (typeof accuracy === "number" && Number.isFinite(accuracy)) setGpsAccuracyM(Math.max(1, Math.round(accuracy)));
 			const now = pos.timestamp || Date.now();
 			let nextKmh = 0;
 			if (typeof speed === "number" && Number.isFinite(speed) && speed >= 0) nextKmh = speed * 3.6;
@@ -19702,18 +19719,49 @@ var CockpitHudModal = ({ currentSong, isPlaying, progressRatio, accentColor, wak
 			setSpeedKmh(clamped);
 			setMaxSpeedKmh((prev) => Math.max(prev, clamped));
 			if (typeof heading === "number" && Number.isFinite(heading) && clamped >= 2) setHeadingDeg(Math.round((heading % 360 + 360) % 360));
-		}, (err) => {
-			if (err.code === err.PERMISSION_DENIED) setGpsStatus("denied");
-			else setGpsStatus("searching");
-		}, {
-			enableHighAccuracy: true,
-			maximumAge: 1e3,
-			timeout: 12e3
-		});
-		return () => {
-			navigator.geolocation.clearWatch(watchId);
 		};
-	}, [demoMode]);
+		const startWatch = (highAccuracy) => {
+			if (cancelled) return;
+			if (!highAccuracy && fallbackTimer) {
+				clearTimeout(fallbackTimer);
+				fallbackTimer = null;
+			}
+			if (watchId !== null) {
+				navigator.geolocation.clearWatch(watchId);
+				watchId = null;
+			}
+			setGpsMode(highAccuracy ? "high" : "low");
+			watchId = navigator.geolocation.watchPosition(handleSuccess, (err) => {
+				if (cancelled) return;
+				const msg = (err.message || "").toLowerCase();
+				if (err.code === err.PERMISSION_DENIED) {
+					if (msg.includes("permissions policy") || msg.includes("disabled in this document")) setGpsStatus("blocked");
+					else setGpsStatus("denied");
+					return;
+				}
+				if (highAccuracy) startWatch(false);
+				else setGpsStatus("weak");
+			}, {
+				enableHighAccuracy: highAccuracy,
+				maximumAge: highAccuracy ? 4e3 : 15e3,
+				timeout: highAccuracy ? 1e4 : 15e3
+			});
+		};
+		startWatch(true);
+		fallbackTimer = setTimeout(() => {
+			if (!cancelled) startWatch(false);
+		}, 8500);
+		return () => {
+			cancelled = true;
+			if (fallbackTimer) clearTimeout(fallbackTimer);
+			if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+		};
+	}, [demoMode, gpsRetryKey]);
+	const handleRetryGps = () => {
+		if (demoMode) return;
+		setGpsRetryKey((prev) => prev + 1);
+		onToast("Đang dò lại tín hiệu GPS…");
+	};
 	import_react$1.useEffect(() => {
 		if (!demoMode) return;
 		const id = setInterval(() => {
@@ -19882,18 +19930,22 @@ var CockpitHudModal = ({ currentSong, isPlaying, progressRatio, accentColor, wak
 								style: { fontSize: isCompact ? 8.5 : 10.5 },
 								children: "KM/H"
 							}),
-							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "flex items-center gap-1 mt-1 text-white/60",
-								style: { fontSize: isCompact ? 8.5 : 10 },
+							/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+								type: "button",
+								onClick: handleRetryGps,
+								disabled: demoMode,
+								title: demoMode ? "Đang chạy mô phỏng" : "Chạm để dò lại GPS",
+								className: `flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full transition ${demoMode ? "text-white/60 cursor-default" : "text-white/75 hover:text-white hover:bg-white/10 cursor-pointer active:scale-95"}`,
+								style: { fontSize: isCompact ? 8.5 : 9.5 },
 								children: [/* @__PURE__ */ import_jsx_runtime.jsx(Compass, {
 									className: "w-3 h-3 shrink-0 transition-transform duration-300",
 									style: {
-										color: speedColor,
+										color: !demoMode && (gpsStatus === "denied" || gpsStatus === "blocked" || gpsStatus === "insecure" || gpsStatus === "unsupported") ? "#fb7185" : !demoMode && gpsStatus === "weak" ? "#fbbf24" : speedColor,
 										transform: headingDeg !== null ? `rotate(${headingDeg}deg)` : void 0
 									}
 								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-									className: "font-mono-num font-semibold text-white/85",
-									children: headingDeg !== null ? `${compassLabel} ${headingDeg}°` : demoMode ? "B 0°" : gpsStatus === "denied" ? "Chưa cấp GPS" : gpsStatus === "unsupported" ? "Không GPS" : "Dò GPS…"
+									className: "font-mono-num font-semibold text-white/90 whitespace-nowrap",
+									children: headingDeg !== null ? `${compassLabel} ${headingDeg}°` : demoMode ? "B 0°" : gpsStatus === "ready" ? gpsAccuracyM !== null ? `GPS ±${gpsAccuracyM}m` : "GPS sẵn sàng" : gpsStatus === "denied" ? "Chưa cấp GPS" : gpsStatus === "blocked" ? "Mở tab riêng" : gpsStatus === "insecure" ? "Cần HTTPS / APK" : gpsStatus === "weak" ? "GPS yếu · Thử lại" : gpsStatus === "unsupported" ? "Không GPS" : gpsMode === "low" ? "Dò Wi-Fi…" : "Dò GPS…"
 								})]
 							})
 						]
@@ -28216,6 +28268,10 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     animation: var(--animate-spin);
   }
 
+  .cursor-default {
+    cursor: default;
+  }
+
   .cursor-ns-resize {
     cursor: ns-resize;
   }
@@ -28423,10 +28479,6 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
 
   .rounded-\[28px\] {
     border-radius: 28px;
-  }
-
-  .rounded-\[32px\] {
-    border-radius: 32px;
   }
 
   .rounded-full {
@@ -28652,26 +28704,6 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     border-color: var(--color-emerald-200);
   }
 
-  .border-emerald-200\/50 {
-    border-color: #a4f4cf80;
-  }
-
-  @supports (color: color-mix(in lab, red, red)) {
-    .border-emerald-200\/50 {
-      border-color: color-mix(in oklab, var(--color-emerald-200) 50%, transparent);
-    }
-  }
-
-  .border-emerald-200\/60 {
-    border-color: #a4f4cf99;
-  }
-
-  @supports (color: color-mix(in lab, red, red)) {
-    .border-emerald-200\/60 {
-      border-color: color-mix(in oklab, var(--color-emerald-200) 60%, transparent);
-    }
-  }
-
   .border-emerald-300 {
     border-color: var(--color-emerald-300);
   }
@@ -28707,16 +28739,6 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
   @supports (color: color-mix(in lab, red, red)) {
     .border-emerald-400\/25 {
       border-color: color-mix(in oklab, var(--color-emerald-400) 25%, transparent);
-    }
-  }
-
-  .border-emerald-400\/35 {
-    border-color: #00d29459;
-  }
-
-  @supports (color: color-mix(in lab, red, red)) {
-    .border-emerald-400\/35 {
-      border-color: color-mix(in oklab, var(--color-emerald-400) 35%, transparent);
     }
   }
 
@@ -29222,16 +29244,6 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     }
   }
 
-  .bg-black\/75 {
-    background-color: #000000bf;
-  }
-
-  @supports (color: color-mix(in lab, red, red)) {
-    .bg-black\/75 {
-      background-color: color-mix(in oklab, var(--color-black) 75%, transparent);
-    }
-  }
-
   .bg-black\/78 {
     background-color: #000000c7;
   }
@@ -29362,16 +29374,6 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     }
   }
 
-  .bg-emerald-500\/85 {
-    background-color: #00bb7fd9;
-  }
-
-  @supports (color: color-mix(in lab, red, red)) {
-    .bg-emerald-500\/85 {
-      background-color: color-mix(in oklab, var(--color-emerald-500) 85%, transparent);
-    }
-  }
-
   .bg-purple-500 {
     background-color: var(--color-purple-500);
   }
@@ -29486,16 +29488,6 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     }
   }
 
-  .bg-sky-500\/25 {
-    background-color: #00a5ef40;
-  }
-
-  @supports (color: color-mix(in lab, red, red)) {
-    .bg-sky-500\/25 {
-      background-color: color-mix(in oklab, var(--color-sky-500) 25%, transparent);
-    }
-  }
-
   .bg-sky-500\/35 {
     background-color: #00a5ef59;
   }
@@ -29595,16 +29587,6 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
   @supports (color: color-mix(in lab, red, red)) {
     .bg-white\/\[0\.04\] {
       background-color: color-mix(in oklab, var(--color-white) 4%, transparent);
-    }
-  }
-
-  .bg-white\/\[0\.05\] {
-    background-color: #ffffff0d;
-  }
-
-  @supports (color: color-mix(in lab, red, red)) {
-    .bg-white\/\[0\.05\] {
-      background-color: color-mix(in oklab, var(--color-white) 5%, transparent);
     }
   }
 
@@ -30261,16 +30243,6 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     }
   }
 
-  .text-white\/50 {
-    color: #ffffff80;
-  }
-
-  @supports (color: color-mix(in lab, red, red)) {
-    .text-white\/50 {
-      color: color-mix(in oklab, var(--color-white) 50%, transparent);
-    }
-  }
-
   .text-white\/55 {
     color: #ffffff8c;
   }
@@ -30493,11 +30465,6 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
   }
 
-  .shadow-\[0_0_6px_\#ffffff\] {
-    --tw-shadow: 0 0 6px var(--tw-shadow-color, #fff);
-    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
-  }
-
   .shadow-\[0_0_8px_\#34d399\] {
     --tw-shadow: 0 0 8px var(--tw-shadow-color, #34d399);
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
@@ -30535,11 +30502,6 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
 
   .shadow-\[0_0_12px_rgba\(0\,245\,212\,0\.45\)\] {
     --tw-shadow: 0 0 12px var(--tw-shadow-color, #00f5d473);
-    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
-  }
-
-  .shadow-\[0_0_12px_rgba\(52\,211\,153\,0\.4\)\] {
-    --tw-shadow: 0 0 12px var(--tw-shadow-color, #34d39966);
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
   }
 
