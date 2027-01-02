@@ -6,9 +6,9 @@ import {
   Copy,
   Download,
   ExternalLink,
-  Gauge,
   Headphones,
   LogOut,
+  Mic,
   Repeat,
   Repeat1,
   Shuffle,
@@ -42,7 +42,7 @@ import {
   SOCIAL_LINKS,
   WAVE_THEMES,
 } from '../utils/musicUtils';
-import { CockpitHudModal } from './CockpitHudModal';
+import { VoiceRecorderModal } from './VoiceRecorderModal';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface WatchMenuViewProps {
@@ -174,7 +174,7 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
   onToast,
 }) => {
   const m = useWatchMetrics();
-  const [activePopup, setActivePopup] = useState<'none' | 'tuner' | 'effects' | 'listen' | 'apk' | 'hud'>('none');
+  const [activePopup, setActivePopup] = useState<'none' | 'tuner' | 'effects' | 'listen' | 'apk' | 'recorder'>('none');
   const [apkTab, setApkTab] = useState<'qr' | 'guide'>('qr');
   const [roomInput, setRoomInput] = useState('');
   const [copied, setCopied] = useState(false);
@@ -355,27 +355,25 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
             </button>
           </div>
 
-          {/* Row 3 Full-width: Buồng lái HUD (Tốc độ GPS + Lật gương kính lái + Điều khiển mù) */}
+          {/* Row 3 Full-width: Ghi âm (Voice Memo Vault) */}
           <button
             type="button"
-            onClick={() => setActivePopup('hud')}
-            className="relative w-full rounded-full px-3 border border-cyan-100/55 backdrop-blur-xl glass-gloss text-white font-bold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap truncate active:scale-[0.97] transition-transform"
+            onClick={() => setActivePopup('recorder')}
+            className="relative w-full rounded-full px-3 border border-rose-200/55 backdrop-blur-xl glass-gloss text-white font-bold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap truncate active:scale-[0.97] transition-transform"
             style={{
               height: btnH,
               fontSize: isMicro ? 10 : isLarge ? 12.5 : 11,
               background:
-                'linear-gradient(135deg, rgba(14,165,233,0.9) 0%, rgba(0,245,212,0.82) 52%, rgba(255,46,136,0.82) 100%)',
+                'linear-gradient(135deg, rgba(244,63,94,0.92) 0%, rgba(168,85,247,0.85) 55%, rgba(56,189,248,0.85) 100%)',
               boxShadow:
-                'inset 0 1px 0 rgba(255,255,255,0.52), 0 0 18px rgba(0, 245, 212, 0.38)',
+                'inset 0 1px 0 rgba(255,255,255,0.52), 0 0 18px rgba(244, 63, 94, 0.36)',
             }}
           >
-            <Gauge
+            <Mic
               className="shrink-0"
               style={{ width: isMicro ? 13 : 15, height: isMicro ? 13 : 15 }}
             />
-            <span className="truncate">
-              {isMicro ? 'Buồng lái HUD' : 'Buồng lái HUD · Tốc độ GPS'}
-            </span>
+            <span className="truncate">Ghi âm</span>
           </button>
         </section>
 
@@ -1451,19 +1449,14 @@ export const WatchMenuView: React.FC<WatchMenuViewProps> = ({
         </div>
       )}
 
-      {/* Popup 5: Buồng lái HUD (Futuristic Speedometer & Windshield Projection) */}
-      {activePopup === 'hud' && (
-        <CockpitHudModal
-          currentSong={currentSong}
-          isPlaying={isPlaying}
-          progressRatio={progressRatio}
+      {/* Popup 5: Ghi âm (Quick Voice Memo Vault) */}
+      {activePopup === 'recorder' && (
+        <VoiceRecorderModal
           accentColor={accentColor}
-          wakeLockEnabled={wakeLockEnabled}
-          wakeLockSupported={wakeLockSupported}
-          onTogglePlay={onTogglePlay}
-          onPrev={onPrev}
-          onNext={onNext}
-          onToggleWakeLock={onToggleWakeLock}
+          isMusicPlaying={isPlaying}
+          onPauseMusic={() => {
+            if (isPlaying) onTogglePlay();
+          }}
           onClose={closePopup}
           onToast={onToast}
         />

@@ -15678,21 +15678,6 @@ var Circle = createLucideIcon("circle", [["circle", {
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
-var Compass = createLucideIcon("compass", [["path", {
-	d: "m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z",
-	key: "9ktpf1"
-}], ["circle", {
-	cx: "12",
-	cy: "12",
-	r: "10",
-	key: "1mglay"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
 var Copy = createLucideIcon("copy", [["rect", {
 	width: "14",
 	height: "14",
@@ -15786,51 +15771,6 @@ var ExternalLink = createLucideIcon("external-link", [
 		key: "a6xqqp"
 	}]
 ]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var FlipVertical2 = createLucideIcon("flip-vertical-2", [
-	["path", {
-		d: "m17 3-5 5-5-5h10",
-		key: "1ftt6x"
-	}],
-	["path", {
-		d: "m17 21-5-5-5 5h10",
-		key: "1m0wmu"
-	}],
-	["path", {
-		d: "M4 12H2",
-		key: "rhcxmi"
-	}],
-	["path", {
-		d: "M10 12H8",
-		key: "s88cx1"
-	}],
-	["path", {
-		d: "M16 12h-2",
-		key: "10asgb"
-	}],
-	["path", {
-		d: "M22 12h-2",
-		key: "14jgyd"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Gauge = createLucideIcon("gauge", [["path", {
-	d: "m12 14 4-4",
-	key: "9kzdfg"
-}], ["path", {
-	d: "M3.34 19a10 10 0 1 1 17.32 0",
-	key: "19p75a"
-}]]);
 /**
 * @license lucide-react v0.546.0 - ISC
 *
@@ -16019,6 +15959,19 @@ var Pause = createLucideIcon("pause", [["rect", {
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var Pencil = createLucideIcon("pencil", [["path", {
+	d: "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z",
+	key: "1a8usu"
+}], ["path", {
+	d: "m15 5 4 4",
+	key: "1mk7zo"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var Play = createLucideIcon("play", [["path", {
 	d: "M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z",
 	key: "10ikf1"
@@ -16112,19 +16065,6 @@ var Repeat = createLucideIcon("repeat", [
 		key: "1rx37r"
 	}]
 ]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var RotateCcw = createLucideIcon("rotate-ccw", [["path", {
-	d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8",
-	key: "1357e3"
-}], ["path", {
-	d: "M3 3v5h5",
-	key: "1xhq8a"
-}]]);
 /**
 * @license lucide-react v0.546.0 - ISC
 *
@@ -19619,251 +19559,516 @@ var QRCodeSVG = import_react.forwardRef(function QRCodeSVG2(props, forwardedRef)
 	}), image);
 });
 QRCodeSVG.displayName = "QRCodeSVG";
-// src/components/CockpitHudModal.tsx
-var COMPASS_LABELS = [
-	"B",
-	"ĐB",
-	"Đ",
-	"ĐN",
-	"N",
-	"TN",
-	"T",
-	"TB"
+// src/utils/voiceVaultDb.ts
+var VOICE_TAGS = [
+	{
+		id: "idea",
+		label: "Ý tưởng",
+		color: "#38bdf8",
+		bg: "rgba(56,189,248,0.18)"
+	},
+	{
+		id: "melody",
+		label: "Giai điệu",
+		color: "#a855f7",
+		bg: "rgba(168,85,247,0.2)"
+	},
+	{
+		id: "note",
+		label: "Ghi chú",
+		color: "#00f5d4",
+		bg: "rgba(0,245,212,0.18)"
+	},
+	{
+		id: "urgent",
+		label: "Quan trọng",
+		color: "#fb7185",
+		bg: "rgba(251,113,133,0.2)"
+	}
 ];
-function headingToCompass(deg) {
-	if (deg === null || !Number.isFinite(deg)) return "--";
-	const norm = (deg % 360 + 360) % 360;
-	return COMPASS_LABELS[Math.round(norm / 45) % 8];
+var DB_NAME = "chai65-voice-vault-v1";
+var DB_VERSION = 1;
+var STORE_NAME = "memos";
+function openVaultDb() {
+	return new Promise((resolve, reject) => {
+		if (typeof indexedDB === "undefined") {
+			reject(/* @__PURE__ */ new Error("IndexedDB unsupported"));
+			return;
+		}
+		const req = indexedDB.open(DB_NAME, DB_VERSION);
+		req.onupgradeneeded = () => {
+			const db = req.result;
+			if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, { keyPath: "id" });
+		};
+		req.onsuccess = () => resolve(req.result);
+		req.onerror = () => reject(req.error || /* @__PURE__ */ new Error("Open IndexedDB failed"));
+	});
 }
-function haversineMeters(lat1, lon1, lat2, lon2) {
-	const R = 6371e3;
-	const toRad = (d) => d * Math.PI / 180;
-	const dLat = toRad(lat2 - lat1);
-	const dLon = toRad(lon2 - lon1);
-	const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
-	return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+async function listVoiceMemos() {
+	const db = await openVaultDb();
+	return new Promise((resolve, reject) => {
+		const req = db.transaction(STORE_NAME, "readonly").objectStore(STORE_NAME).getAll();
+		req.onsuccess = () => {
+			const rows = req.result || [];
+			rows.sort((a, b) => b.createdAt - a.createdAt);
+			resolve(rows);
+		};
+		req.onerror = () => reject(req.error || /* @__PURE__ */ new Error("Read memos failed"));
+	});
 }
-function bearingDeg(lat1, lon1, lat2, lon2) {
-	const toRad = (d) => d * Math.PI / 180;
-	const toDeg = (r) => r * 180 / Math.PI;
-	const dLon = toRad(lon2 - lon1);
-	const y = Math.sin(dLon) * Math.cos(toRad(lat2));
-	const x = Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) - Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(dLon);
-	return (toDeg(Math.atan2(y, x)) % 360 + 360) % 360;
+async function saveVoiceMemo(memo) {
+	const db = await openVaultDb();
+	return new Promise((resolve, reject) => {
+		const tx = db.transaction(STORE_NAME, "readwrite");
+		tx.objectStore(STORE_NAME).put(memo);
+		tx.oncomplete = () => resolve();
+		tx.onerror = () => reject(tx.error || /* @__PURE__ */ new Error("Save memo failed"));
+	});
 }
-function formatTripClock(totalSec) {
-	const s = Math.max(0, Math.floor(totalSec));
-	const h = Math.floor(s / 3600);
-	const m = Math.floor(s % 3600 / 60);
-	const rem = s % 60;
-	if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
-	return `${String(m).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
+async function deleteVoiceMemo(id) {
+	const db = await openVaultDb();
+	return new Promise((resolve, reject) => {
+		const tx = db.transaction(STORE_NAME, "readwrite");
+		tx.objectStore(STORE_NAME).delete(id);
+		tx.oncomplete = () => resolve();
+		tx.onerror = () => reject(tx.error || /* @__PURE__ */ new Error("Delete memo failed"));
+	});
 }
-var CockpitHudModal = ({ currentSong, isPlaying, progressRatio, accentColor, wakeLockEnabled, wakeLockSupported, onTogglePlay, onPrev, onNext, onToggleWakeLock, onClose, onToast }) => {
+async function renameVoiceMemo(id, nextTitle) {
+	const db = await openVaultDb();
+	return new Promise((resolve, reject) => {
+		const tx = db.transaction(STORE_NAME, "readwrite");
+		const store = tx.objectStore(STORE_NAME);
+		const getReq = store.get(id);
+		getReq.onsuccess = () => {
+			const row = getReq.result;
+			if (!row) {
+				resolve();
+				return;
+			}
+			store.put({
+				...row,
+				title: nextTitle
+			});
+		};
+		getReq.onerror = () => reject(getReq.error || /* @__PURE__ */ new Error("Lookup memo failed"));
+		tx.oncomplete = () => resolve();
+		tx.onerror = () => reject(tx.error || /* @__PURE__ */ new Error("Rename memo failed"));
+	});
+}
+// src/components/VoiceRecorderModal.tsx
+var SPEED_CYCLE = [
+	1,
+	1.25,
+	1.5,
+	2,
+	.75
+];
+function pickSupportedMimeType() {
+	if (typeof MediaRecorder === "undefined") return "";
+	for (const type of [
+		"audio/webm;codecs=opus",
+		"audio/webm",
+		"audio/mp4",
+		"audio/ogg;codecs=opus",
+		"audio/ogg"
+	]) try {
+		if (MediaRecorder.isTypeSupported(type)) return type;
+	} catch {}
+	return "";
+}
+function fileExtForMime(mimeType) {
+	if (mimeType.includes("mp4")) return "m4a";
+	if (mimeType.includes("ogg")) return "ogg";
+	return "webm";
+}
+function formatTimer(sec, showTenths = false) {
+	const safe = Math.max(0, sec);
+	const mins = Math.floor(safe / 60);
+	const remSec = Math.floor(safe % 60);
+	const tenths = Math.floor((safe - Math.floor(safe)) * 10);
+	const base = `${String(mins).padStart(2, "0")}:${String(remSec).padStart(2, "0")}`;
+	return showTenths ? `${base}.${tenths}` : base;
+}
+function formatShortDate(ts) {
+	try {
+		const d = new Date(ts);
+		return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")} · ${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+	} catch {
+		return "";
+	}
+}
+function compressPeaks(raw, count = 24) {
+	if (raw.length === 0) return Array.from({ length: count }, (_, i) => .22 + i * 7 % 10 * .04);
+	const out = [];
+	for (let i = 0; i < count; i++) {
+		const start = Math.floor(i * raw.length / count);
+		const end = Math.max(start + 1, Math.floor((i + 1) * raw.length / count));
+		let peak = 0;
+		for (let j = start; j < end && j < raw.length; j++) if (raw[j] > peak) peak = raw[j];
+		out.push(Math.max(.12, Math.min(1, peak)));
+	}
+	return out;
+}
+var VoiceRecorderModal = ({ accentColor, isMusicPlaying, onPauseMusic, onClose, onToast }) => {
 	const m = useWatchMetrics();
 	const accent = ACCENT_THEMES[accentColor];
 	const isCompact = m.round || m.tier === "micro";
-	const [demoMode, setDemoMode] = import_react$1.useState(false);
-	const [mirrorMode, setMirrorMode] = import_react$1.useState(false);
-	const [speedKmh, setSpeedKmh] = import_react$1.useState(0);
-	const [maxSpeedKmh, setMaxSpeedKmh] = import_react$1.useState(0);
-	const [headingDeg, setHeadingDeg] = import_react$1.useState(null);
-	const [tripMeters, setTripMeters] = import_react$1.useState(0);
-	const [elapsedSec, setElapsedSec] = import_react$1.useState(0);
-	const [gpsStatus, setGpsStatus] = import_react$1.useState(() => typeof navigator !== "undefined" && "geolocation" in navigator ? "searching" : "unsupported");
-	const [gpsAccuracyM, setGpsAccuracyM] = import_react$1.useState(null);
-	const [gpsMode, setGpsMode] = import_react$1.useState("high");
-	const [gpsRetryKey, setGpsRetryKey] = import_react$1.useState(0);
-	const lastCoordRef = import_react$1.useRef(null);
-	const lastMoveTsRef = import_react$1.useRef(0);
-	const demoPhaseRef = import_react$1.useRef(0);
-	import_react$1.useEffect(() => {
-		const id = setInterval(() => {
-			setElapsedSec((prev) => prev + 1);
-			if (!demoMode && lastMoveTsRef.current > 0 && Date.now() - lastMoveTsRef.current >= 4500) {
-				lastMoveTsRef.current = 0;
-				setSpeedKmh(0);
-			}
-		}, 1e3);
-		return () => clearInterval(id);
-	}, [demoMode]);
-	import_react$1.useEffect(() => {
-		if (demoMode) return;
-		if (typeof window !== "undefined" && window.isSecureContext === false && !window.WatchAndroid) {
-			setGpsStatus("insecure");
-			return;
-		}
-		if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
-			setGpsStatus("unsupported");
-			return;
-		}
-		let cancelled = false;
-		let watchId = null;
-		let fallbackTimer = null;
-		setGpsStatus("searching");
-		setGpsAccuracyM(null);
-		lastCoordRef.current = null;
-		lastMoveTsRef.current = 0;
-		const handleSuccess = (pos) => {
-			if (cancelled) return;
-			if (fallbackTimer) {
-				clearTimeout(fallbackTimer);
-				fallbackTimer = null;
-			}
-			setGpsStatus("ready");
-			const { latitude, longitude, speed, heading, accuracy } = pos.coords;
-			if (typeof accuracy === "number" && Number.isFinite(accuracy)) setGpsAccuracyM(Math.max(1, Math.round(accuracy)));
-			const now = pos.timestamp || Date.now();
-			const accOk = typeof accuracy !== "number" || !Number.isFinite(accuracy) || accuracy <= 80;
-			const hasValidSpeed = typeof speed === "number" && Number.isFinite(speed) && speed > .3;
-			let gotNewSpeed = hasValidSpeed;
-			let nextKmh = hasValidSpeed ? speed * 3.6 : 0;
-			let computedHeading = typeof heading === "number" && Number.isFinite(heading) && heading >= 0 ? heading : null;
-			if (!lastCoordRef.current) {
-				if (accOk) lastCoordRef.current = {
-					lat: latitude,
-					lon: longitude,
-					ts: now
-				};
-			} else {
-				const dist = haversineMeters(lastCoordRef.current.lat, lastCoordRef.current.lon, latitude, longitude);
-				const dtSec = Math.max(.5, (now - lastCoordRef.current.ts) / 1e3);
-				if (accOk) {
-					if (dist > 400) lastCoordRef.current = {
-						lat: latitude,
-						lon: longitude,
-						ts: now
-					};
-					else if (dist >= 1.8) {
-						setTripMeters((prev) => prev + dist);
-						if (!hasValidSpeed) {
-							nextKmh = dist / dtSec * 3.6;
-							gotNewSpeed = true;
-						}
-						if (computedHeading === null) computedHeading = bearingDeg(lastCoordRef.current.lat, lastCoordRef.current.lon, latitude, longitude);
-						lastCoordRef.current = {
-							lat: latitude,
-							lon: longitude,
-							ts: now
-						};
-					}
-				}
-			}
-			if (gotNewSpeed) {
-				const clamped = nextKmh < 1.2 ? 0 : Math.min(299, Math.round(nextKmh));
-				setSpeedKmh(clamped);
-				setMaxSpeedKmh((prev) => Math.max(prev, clamped));
-				if (clamped > 0) lastMoveTsRef.current = Date.now();
-				if (computedHeading !== null && (clamped >= 1 || hasValidSpeed)) setHeadingDeg(Math.round((computedHeading % 360 + 360) % 360));
-			} else if (computedHeading !== null) setHeadingDeg(Math.round((computedHeading % 360 + 360) % 360));
-		};
-		const startWatch = (highAccuracy) => {
-			if (cancelled) return;
-			if (!highAccuracy && fallbackTimer) {
-				clearTimeout(fallbackTimer);
-				fallbackTimer = null;
-			}
-			if (watchId !== null) {
-				navigator.geolocation.clearWatch(watchId);
-				watchId = null;
-			}
-			setGpsMode(highAccuracy ? "high" : "low");
-			watchId = navigator.geolocation.watchPosition(handleSuccess, (err) => {
-				if (cancelled) return;
-				const msg = (err.message || "").toLowerCase();
-				if (err.code === err.PERMISSION_DENIED) {
-					if (msg.includes("permissions policy") || msg.includes("disabled in this document")) setGpsStatus("blocked");
-					else setGpsStatus("denied");
-					return;
-				}
-				if (highAccuracy) startWatch(false);
-				else setGpsStatus("weak");
-			}, {
-				enableHighAccuracy: highAccuracy,
-				maximumAge: highAccuracy ? 4e3 : 15e3,
-				timeout: highAccuracy ? 1e4 : 15e3
-			});
-		};
-		startWatch(true);
-		fallbackTimer = setTimeout(() => {
-			if (!cancelled) startWatch(false);
-		}, 8500);
-		return () => {
-			cancelled = true;
-			if (fallbackTimer) clearTimeout(fallbackTimer);
-			if (watchId !== null) navigator.geolocation.clearWatch(watchId);
-		};
-	}, [demoMode, gpsRetryKey]);
-	const handleRetryGps = () => {
-		if (demoMode) return;
-		setGpsRetryKey((prev) => prev + 1);
-		onToast("Đang dò lại tín hiệu GPS…");
-	};
-	import_react$1.useEffect(() => {
-		if (!demoMode) return;
-		const id = setInterval(() => {
-			demoPhaseRef.current += .22;
-			const p = demoPhaseRef.current;
-			const rawSpeed = 54 + Math.sin(p) * 26 + Math.sin(p * .43) * 10;
-			const next = Math.max(0, Math.min(180, Math.round(rawSpeed)));
-			const nextHeading = Math.round((p * 28 % 360 + 360) % 360);
-			setSpeedKmh(next);
-			setMaxSpeedKmh((prev) => Math.max(prev, next));
-			setHeadingDeg(nextHeading);
-			setTripMeters((prev) => prev + next / 3.6 * .25);
-		}, 250);
-		return () => clearInterval(id);
-	}, [demoMode]);
-	const handleResetTrip = () => {
-		setTripMeters(0);
-		setElapsedSec(0);
-		setMaxSpeedKmh(demoMode ? speedKmh : 0);
-		lastCoordRef.current = null;
-		try {
-			navigator.vibrate?.(15);
-		} catch {}
-		onToast("Đã đặt lại hành trình");
-	};
-	const handleToggleDemo = () => {
-		setDemoMode((prev) => {
-			const next = !prev;
-			if (!next) {
-				setSpeedKmh(0);
-				setHeadingDeg(null);
-			}
-			onToast(next ? "Đang chạy thử HUD mô phỏng" : "Đã chuyển về tốc độ GPS thực");
-			return next;
-		});
-	};
-	const handleToggleMirror = () => {
-		setMirrorMode((prev) => {
-			const next = !prev;
-			onToast(next ? "Đã lật gương chiếu lên kính lái" : "Đã quay về chế độ xem trực tiếp");
-			return next;
-		});
-	};
-	const hapticTap = (cb) => {
-		try {
-			navigator.vibrate?.(12);
-		} catch {}
-		cb();
-	};
-	const speedColor = speedKmh >= 80 ? "#ff2e88" : speedKmh >= 45 ? "#00f5d4" : "#38bdf8";
-	const speedGlow = speedKmh >= 80 ? "rgba(255,46,136,0.65)" : speedKmh >= 45 ? "rgba(0,245,212,0.58)" : "rgba(56,189,248,0.52)";
-	const arcRadius = isCompact ? 54 : m.tier === "large" ? 88 : 72;
-	const arcStroke = isCompact ? 5 : 6.5;
-	const svgSize = (arcRadius + arcStroke + 6) * 2;
-	const center = svgSize / 2;
-	const gaugeFrac = Math.max(0, Math.min(1, speedKmh / 120));
-	const fullArcLen = 2 * Math.PI * arcRadius * 240 / 360;
-	const ringCircumference = 2 * Math.PI * arcRadius;
-	const tripValueText = tripMeters < 1e3 ? String(Math.round(tripMeters)) : (tripMeters / 1e3).toFixed(tripMeters >= 1e4 ? 1 : 2);
-	const tripUnitText = tripMeters < 1e3 ? "m" : "km";
-	const compassLabel = headingToCompass(headingDeg);
 	const padX = m.round ? Math.max(24, Math.round(m.roundContentPadX * .72)) : 12;
+	const [tab, setTab] = import_react$1.useState("record");
+	const [selectedTag, setSelectedTag] = import_react$1.useState("idea");
+	const [recState, setRecState] = import_react$1.useState("idle");
+	const [elapsedSec, setElapsedSec] = import_react$1.useState(0);
+	const [bars, setBars] = import_react$1.useState(() => Array(20).fill(.14));
+	const [micError, setMicError] = import_react$1.useState("");
+	const [memos, setMemos] = import_react$1.useState([]);
+	const [loadingMemos, setLoadingMemos] = import_react$1.useState(true);
+	const [playingId, setPlayingId] = import_react$1.useState(null);
+	const [isMemoPaused, setIsMemoPaused] = import_react$1.useState(false);
+	const [playCurrentSec, setPlayCurrentSec] = import_react$1.useState(0);
+	const [playDurationSec, setPlayDurationSec] = import_react$1.useState(0);
+	const [playbackSpeed, setPlaybackSpeed] = import_react$1.useState(1);
+	const [editingId, setEditingId] = import_react$1.useState(null);
+	const [editDraft, setEditDraft] = import_react$1.useState("");
+	const recorderRef = import_react$1.useRef(null);
+	const streamRef = import_react$1.useRef(null);
+	const chunksRef = import_react$1.useRef([]);
+	const audioCtxRef = import_react$1.useRef(null);
+	const analyserRef = import_react$1.useRef(null);
+	const rafRef = import_react$1.useRef(null);
+	const timerRef = import_react$1.useRef(null);
+	const startWallRef = import_react$1.useRef(0);
+	const accumulatedMsRef = import_react$1.useRef(0);
+	const rawPeaksRef = import_react$1.useRef([]);
+	const sampleTickRef = import_react$1.useRef(0);
+	const discardOnStopRef = import_react$1.useRef(false);
+	const audioElRef = import_react$1.useRef(null);
+	const audioUrlRef = import_react$1.useRef(null);
+	const memoCountRef = import_react$1.useRef(0);
+	import_react$1.useEffect(() => {
+		memoCountRef.current = memos.length;
+	}, [memos.length]);
+	const tagMeta = VOICE_TAGS.find((t) => t.id === selectedTag) || VOICE_TAGS[0];
+	const loadMemos = import_react$1.useCallback(async () => {
+		setLoadingMemos(true);
+		try {
+			const items = await listVoiceMemos();
+			setMemos(items);
+		} catch {
+			onToast("Không đọc được kho ghi âm");
+		} finally {
+			setLoadingMemos(false);
+		}
+	}, [onToast]);
+	import_react$1.useEffect(() => {
+		loadMemos();
+	}, [loadMemos]);
+	const stopMeter = import_react$1.useCallback(() => {
+		if (rafRef.current !== null) {
+			cancelAnimationFrame(rafRef.current);
+			rafRef.current = null;
+		}
+		if (timerRef.current) {
+			clearInterval(timerRef.current);
+			timerRef.current = null;
+		}
+		if (audioCtxRef.current) {
+			audioCtxRef.current.close().catch(() => {});
+			audioCtxRef.current = null;
+		}
+		analyserRef.current = null;
+	}, []);
+	const stopTracks = import_react$1.useCallback(() => {
+		if (streamRef.current) {
+			streamRef.current.getTracks().forEach((t) => t.stop());
+			streamRef.current = null;
+		}
+	}, []);
+	const stopPlayback = import_react$1.useCallback(() => {
+		if (audioElRef.current) {
+			audioElRef.current.pause();
+			audioElRef.current.src = "";
+			audioElRef.current = null;
+		}
+		if (audioUrlRef.current) {
+			URL.revokeObjectURL(audioUrlRef.current);
+			audioUrlRef.current = null;
+		}
+		setPlayingId(null);
+		setIsMemoPaused(false);
+		setPlayCurrentSec(0);
+		setPlayDurationSec(0);
+	}, []);
+	import_react$1.useEffect(() => {
+		return () => {
+			discardOnStopRef.current = true;
+			if (recorderRef.current && recorderRef.current.state !== "inactive") try {
+				recorderRef.current.stop();
+			} catch {}
+			stopMeter();
+			stopTracks();
+			stopPlayback();
+		};
+	}, [
+		stopMeter,
+		stopTracks,
+		stopPlayback
+	]);
+	const startVisualizerLoop = import_react$1.useCallback(() => {
+		const analyser = analyserRef.current;
+		if (!analyser) return;
+		const freqData = new Uint8Array(analyser.frequencyBinCount);
+		const tick = () => {
+			if (!analyserRef.current) return;
+			analyserRef.current.getByteFrequencyData(freqData);
+			const count = 20;
+			const step = Math.max(1, Math.floor(freqData.length * .65 / count));
+			const nextBars = [];
+			let avg = 0;
+			for (let i = 0; i < count; i++) {
+				let sum = 0;
+				for (let j = 0; j < step; j++) sum += freqData[i * step + j] || 0;
+				const norm = Math.max(.1, Math.min(1, sum / (step * 210)));
+				nextBars.push(norm);
+				avg += norm;
+			}
+			avg /= count;
+			sampleTickRef.current += 1;
+			if (sampleTickRef.current % 3 === 0) rawPeaksRef.current.push(avg);
+			setBars(nextBars);
+			rafRef.current = requestAnimationFrame(tick);
+		};
+		rafRef.current = requestAnimationFrame(tick);
+	}, []);
+	const handleStartRecord = async () => {
+		setMicError("");
+		stopPlayback();
+		if (typeof window !== "undefined" && window.isSecureContext === false && !window.WatchAndroid) {
+			setMicError("Cần mở bằng HTTPS hoặc APK để dùng micro");
+			return;
+		}
+		requestNativeAudioPermission();
+		if (typeof navigator === "undefined" || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
+			setMicError("Thiết bị không hỗ trợ ghi âm");
+			return;
+		}
+		if (isMusicPlaying) onPauseMusic();
+		try {
+			const stream = await navigator.mediaDevices.getUserMedia({ audio: {
+				echoCancellation: true,
+				noiseSuppression: true,
+				autoGainControl: true
+			} });
+			streamRef.current = stream;
+			const mimeType = pickSupportedMimeType();
+			const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+			chunksRef.current = [];
+			rawPeaksRef.current = [];
+			sampleTickRef.current = 0;
+			discardOnStopRef.current = false;
+			accumulatedMsRef.current = 0;
+			startWallRef.current = Date.now();
+			setElapsedSec(0);
+			const activeTag = selectedTag;
+			recorder.ondataavailable = (ev) => {
+				if (ev.data && ev.data.size > 0) chunksRef.current.push(ev.data);
+			};
+			recorder.onstop = async () => {
+				const totalMs = accumulatedMsRef.current + (startWallRef.current > 0 ? Date.now() - startWallRef.current : 0);
+				const durationSec = Math.max(.4, totalMs / 1e3);
+				const finalMime = recorder.mimeType || mimeType || "audio/webm";
+				const peaks = compressPeaks(rawPeaksRef.current, 24);
+				const blob = new Blob(chunksRef.current, { type: finalMime });
+				stopMeter();
+				stopTracks();
+				recorderRef.current = null;
+				startWallRef.current = 0;
+				accumulatedMsRef.current = 0;
+				setRecState("idle");
+				setBars(Array(20).fill(.14));
+				if (discardOnStopRef.current || blob.size < 256) return;
+				const now = Date.now();
+				const tagInfo = VOICE_TAGS.find((t) => t.id === activeTag) || VOICE_TAGS[0];
+				const countLabel = memoCountRef.current + 1;
+				const memo = {
+					id: `vm-${now}-${Math.random().toString(36).slice(2, 6)}`,
+					title: `${tagInfo.label} #${countLabel}`,
+					tag: activeTag,
+					createdAt: now,
+					durationSec,
+					mimeType: finalMime,
+					peaks,
+					blob
+				};
+				try {
+					await saveVoiceMemo(memo);
+					setMemos((prev) => [memo, ...prev]);
+					setElapsedSec(0);
+					setTab("list");
+					onToast("Đã lưu bản ghi âm");
+				} catch {
+					onToast("Không lưu được bản ghi");
+				}
+			};
+			recorderRef.current = recorder;
+			const AudioCtx = window.AudioContext || window.webkitAudioContext;
+			if (AudioCtx) {
+				const ctx = new AudioCtx();
+				if (ctx.state === "suspended") ctx.resume().catch(() => {});
+				const src = ctx.createMediaStreamSource(stream);
+				const analyser = ctx.createAnalyser();
+				analyser.fftSize = 128;
+				analyser.smoothingTimeConstant = .72;
+				src.connect(analyser);
+				audioCtxRef.current = ctx;
+				analyserRef.current = analyser;
+				startVisualizerLoop();
+			}
+			recorder.start(250);
+			setRecState("recording");
+			try {
+				navigator.vibrate?.(18);
+			} catch {}
+			timerRef.current = setInterval(() => {
+				if (startWallRef.current > 0) setElapsedSec((accumulatedMsRef.current + (Date.now() - startWallRef.current)) / 1e3);
+			}, 100);
+		} catch (err) {
+			stopTracks();
+			const errInfo = err instanceof Error ? `${err.name} ${err.message}`.toLowerCase() : "";
+			if (errInfo.includes("permissions policy") || errInfo.includes("disabled in this document")) setMicError("Khung preview chặn micro — hãy mở app ở tab riêng");
+			else if (errInfo.includes("denied") || errInfo.includes("notallowed") || errInfo.includes("permission")) setMicError("Chưa cấp quyền micro. Hãy bấm Cho phép trên trình duyệt/máy");
+			else setMicError("Không mở được micro trên thiết bị này");
+		}
+	};
+	const handlePauseResume = () => {
+		const rec = recorderRef.current;
+		if (!rec) return;
+		if (recState === "recording" && rec.state === "recording") try {
+			rec.pause();
+			accumulatedMsRef.current += Date.now() - startWallRef.current;
+			startWallRef.current = 0;
+			setRecState("paused");
+			if (rafRef.current !== null) {
+				cancelAnimationFrame(rafRef.current);
+				rafRef.current = null;
+			}
+		} catch {}
+		else if (recState === "paused" && rec.state === "paused") try {
+			rec.resume();
+			startWallRef.current = Date.now();
+			setRecState("recording");
+			startVisualizerLoop();
+		} catch {}
+	};
+	const handleStopAndSave = () => {
+		const rec = recorderRef.current;
+		if (!rec || rec.state === "inactive") return;
+		try {
+			navigator.vibrate?.(14);
+		} catch {}
+		discardOnStopRef.current = false;
+		rec.stop();
+	};
+	const handleTogglePlayMemo = (memo) => {
+		if (playingId === memo.id && audioElRef.current) {
+			if (audioElRef.current.paused) {
+				if (isMusicPlaying) onPauseMusic();
+				audioElRef.current.playbackRate = playbackSpeed;
+				audioElRef.current.play().then(() => setIsMemoPaused(false)).catch(() => {});
+			} else {
+				audioElRef.current.pause();
+				setIsMemoPaused(true);
+			}
+			return;
+		}
+		stopPlayback();
+		if (isMusicPlaying) onPauseMusic();
+		const url = URL.createObjectURL(memo.blob);
+		audioUrlRef.current = url;
+		const el = new Audio(url);
+		el.playbackRate = playbackSpeed;
+		audioElRef.current = el;
+		setPlayingId(memo.id);
+		setIsMemoPaused(false);
+		setPlayCurrentSec(0);
+		setPlayDurationSec(memo.durationSec || 1);
+		el.onloadedmetadata = () => {
+			el.playbackRate = playbackSpeed;
+			if (Number.isFinite(el.duration) && el.duration > 0) setPlayDurationSec(el.duration);
+		};
+		el.ontimeupdate = () => {
+			setPlayCurrentSec(el.currentTime);
+			if (Number.isFinite(el.duration) && el.duration > 0) setPlayDurationSec(el.duration);
+		};
+		el.onended = () => {
+			stopPlayback();
+		};
+		el.onerror = () => {
+			stopPlayback();
+			onToast("Không phát được bản ghi");
+		};
+		el.play().catch(() => {
+			stopPlayback();
+			onToast("Không phát được bản ghi");
+		});
+	};
+	const handleSeek = (ratio) => {
+		const el = audioElRef.current;
+		if (!el) return;
+		const target = Math.max(0, Math.min(1, ratio)) * (playDurationSec || 1);
+		el.currentTime = target;
+		setPlayCurrentSec(target);
+	};
+	const handleCycleSpeed = () => {
+		const next = SPEED_CYCLE[(SPEED_CYCLE.indexOf(playbackSpeed) + 1) % SPEED_CYCLE.length];
+		setPlaybackSpeed(next);
+		if (audioElRef.current) audioElRef.current.playbackRate = next;
+	};
+	const handleDeleteMemo = async (id) => {
+		if (playingId === id) stopPlayback();
+		try {
+			await deleteVoiceMemo(id);
+			setMemos((prev) => prev.filter((item) => item.id !== id));
+			onToast("Đã xoá bản ghi");
+		} catch {
+			onToast("Không xoá được bản ghi");
+		}
+	};
+	const handleSaveRename = async (id) => {
+		const trimmed = editDraft.trim();
+		if (!trimmed) {
+			setEditingId(null);
+			return;
+		}
+		try {
+			await renameVoiceMemo(id, trimmed);
+			setMemos((prev) => prev.map((item) => item.id === id ? {
+				...item,
+				title: trimmed
+			} : item));
+			onToast("Đã đổi tên");
+		} catch {
+			onToast("Không đổi tên được");
+		} finally {
+			setEditingId(null);
+		}
+	};
+	const handleDownloadMemo = (memo) => {
+		const url = URL.createObjectURL(memo.blob);
+		const a = document.createElement("a");
+		const safeName = memo.title.replace(/[^a-zA-Z0-9\u00C0-\u024F\u1EA0-\u1EF9_-]+/g, "_");
+		a.href = url;
+		a.download = `${safeName || "ghi-am"}.${fileExtForMime(memo.mimeType)}`;
+		document.body.appendChild(a);
+		a.click();
+		a.remove();
+		setTimeout(() => URL.revokeObjectURL(url), 1e3);
+		onToast("Đang tải file ghi âm");
+	};
+	const isRecActive = recState === "recording" || recState === "paused";
 	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 		"data-no-swipe": "true",
-		className: "absolute inset-0 z-50 bg-black flex flex-col justify-between overflow-hidden select-none",
+		className: "absolute inset-0 z-50 bg-black flex flex-col overflow-hidden select-none",
 		style: {
 			paddingTop: m.round ? 14 : 10,
 			paddingBottom: m.round ? 14 : 10,
@@ -19874,267 +20079,292 @@ var CockpitHudModal = ({ currentSong, isPlaying, progressRatio, accentColor, wak
 			/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 				"aria-hidden": "true",
 				className: "pointer-events-none absolute inset-0 transition-all duration-500",
-				style: { background: mirrorMode ? "#000000" : `radial-gradient(circle at 50% 42%, ${speedColor}26 0%, rgba(0,0,0,0.92) 68%)` }
+				style: { background: recState === "recording" ? "radial-gradient(circle at 50% 42%, rgba(244,63,94,0.26) 0%, rgba(0,0,0,0.94) 68%)" : `radial-gradient(circle at 50% 42%, ${tagMeta.color}22 0%, rgba(0,0,0,0.94) 68%)` }
 			}),
 			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "relative z-10 flex items-center justify-between gap-1.5 shrink-0",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-					type: "button",
-					onClick: handleToggleDemo,
-					className: `h-7 px-2.5 rounded-full font-semibold flex items-center gap-1 cursor-pointer active:scale-95 transition-all border whitespace-nowrap ${demoMode ? "bg-cyan-400/90 border-cyan-100/70 text-black glass-gloss shadow-[0_0_12px_rgba(0,245,212,0.45)]" : "glass-chip text-white/85"}`,
-					style: { fontSize: isCompact ? 9 : 10 },
-					children: [/* @__PURE__ */ import_jsx_runtime.jsx(Gauge, { className: "w-3 h-3 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: demoMode ? "Mô phỏng" : "Thử chạy" })]
-				}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "flex items-center gap-1",
-					children: [
-						wakeLockSupported && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-							type: "button",
-							onClick: () => hapticTap(onToggleWakeLock),
-							"aria-label": "Giữ sáng màn hình",
-							title: "Giữ sáng màn hình",
-							className: `w-7 h-7 rounded-full flex items-center justify-center cursor-pointer active:scale-95 border ${wakeLockEnabled ? "bg-amber-400/25 border-amber-300/60 text-amber-200" : "glass-chip text-white/70"}`,
-							children: /* @__PURE__ */ import_jsx_runtime.jsx(Sun, { className: "w-3.5 h-3.5" })
-						}),
-						/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-							type: "button",
-							onClick: handleToggleMirror,
-							"aria-label": "Lật gương chiếu kính lái",
-							title: "Lật gương chiếu kính lái",
-							className: `w-7 h-7 rounded-full flex items-center justify-center cursor-pointer active:scale-95 border ${mirrorMode ? "bg-white text-black border-white shadow-[0_0_12px_rgba(255,255,255,0.55)]" : "glass-chip text-white/85"}`,
-							children: /* @__PURE__ */ import_jsx_runtime.jsx(FlipVertical2, { className: "w-3.5 h-3.5" })
-						}),
-						/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-							type: "button",
-							onClick: onClose,
-							"aria-label": "Đóng buồng lái HUD",
-							className: "w-7 h-7 rounded-full glass-chip text-white flex items-center justify-center cursor-pointer active:scale-95",
-							children: /* @__PURE__ */ import_jsx_runtime.jsx(X, { className: "w-3.5 h-3.5" })
-						})
-					]
-				})]
-			}),
-			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "relative z-10 flex-1 min-h-0 flex flex-col items-center justify-center transition-transform duration-300",
-				style: { transform: mirrorMode ? "scaleY(-1)" : "none" },
+				className: "relative z-10 flex items-center justify-between gap-2 shrink-0 mb-2",
 				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "relative flex items-center justify-center shrink-0",
-					style: {
-						width: svgSize,
-						height: svgSize * .82
-					},
-					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("svg", {
-						width: svgSize,
-						height: svgSize,
-						viewBox: `0 0 ${svgSize} ${svgSize}`,
-						className: "overflow-visible",
-						style: { transform: "rotate(150deg)" },
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx("circle", {
-							cx: center,
-							cy: center,
-							r: arcRadius,
-							fill: "none",
-							stroke: "rgba(255,255,255,0.14)",
-							strokeWidth: arcStroke,
-							strokeLinecap: "round",
-							strokeDasharray: `${fullArcLen} ${ringCircumference}`
-						}), /* @__PURE__ */ import_jsx_runtime.jsx("circle", {
-							cx: center,
-							cy: center,
-							r: arcRadius,
-							fill: "none",
-							stroke: speedColor,
-							strokeWidth: arcStroke,
-							strokeLinecap: "round",
-							strokeDasharray: `${fullArcLen * gaugeFrac} ${ringCircumference}`,
-							style: {
-								filter: `drop-shadow(0 0 10px ${speedGlow})`,
-								transition: "stroke-dasharray 220ms ease-out, stroke 350ms ease"
-							}
-						})]
-					}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "absolute inset-0 flex flex-col items-center justify-center pt-1",
+					className: "flex items-center gap-1.5 p-0.5 rounded-full glass-surface",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+						type: "button",
+						onClick: () => setTab("record"),
+						className: `h-6 px-2.5 rounded-full font-semibold cursor-pointer transition whitespace-nowrap ${tab === "record" ? "bg-white text-black" : "text-white/75 hover:text-white"}`,
+						style: { fontSize: isCompact ? 9.5 : 10.5 },
+						children: "Ghi âm"
+					}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+						type: "button",
+						disabled: isRecActive,
+						onClick: () => setTab("list"),
+						className: `h-6 px-2.5 rounded-full font-semibold cursor-pointer transition whitespace-nowrap ${tab === "list" ? "bg-white text-black" : "text-white/75 hover:text-white"} ${isRecActive ? "opacity-40 cursor-not-allowed" : ""}`,
+						style: { fontSize: isCompact ? 9.5 : 10.5 },
 						children: [
-							/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-								className: "font-mono-num font-bold leading-none tracking-tight transition-colors duration-300",
-								style: {
-									fontSize: isCompact ? 42 : m.tier === "large" ? 68 : 54,
-									color: speedColor,
-									textShadow: `0 0 22px ${speedGlow}`
-								},
-								children: speedKmh
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-								className: "font-semibold tracking-[0.22em] text-white/70 mt-1",
-								style: { fontSize: isCompact ? 8.5 : 10.5 },
-								children: "KM/H"
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-								type: "button",
-								onClick: handleRetryGps,
-								disabled: demoMode,
-								title: demoMode ? "Đang chạy mô phỏng" : "Chạm để dò lại GPS",
-								className: `flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full transition ${demoMode ? "text-white/60 cursor-default" : "text-white/75 hover:text-white hover:bg-white/10 cursor-pointer active:scale-95"}`,
-								style: { fontSize: isCompact ? 8.5 : 9.5 },
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx(Compass, {
-									className: "w-3 h-3 shrink-0 transition-transform duration-300",
-									style: {
-										color: !demoMode && (gpsStatus === "denied" || gpsStatus === "blocked" || gpsStatus === "insecure" || gpsStatus === "unsupported") ? "#fb7185" : !demoMode && gpsStatus === "weak" ? "#fbbf24" : speedColor,
-										transform: headingDeg !== null ? `rotate(${headingDeg}deg)` : void 0
-									}
-								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-									className: "font-mono-num font-semibold text-white/90 whitespace-nowrap",
-									children: headingDeg !== null ? `${compassLabel} ${headingDeg}°` : demoMode ? "B 0°" : gpsStatus === "ready" ? gpsAccuracyM !== null ? `GPS ±${gpsAccuracyM}m` : "GPS sẵn sàng" : gpsStatus === "denied" ? "Chưa cấp GPS" : gpsStatus === "blocked" ? "Mở tab riêng" : gpsStatus === "insecure" ? "Cần HTTPS / APK" : gpsStatus === "weak" ? "GPS yếu · Thử lại" : gpsStatus === "unsupported" ? "Không GPS" : gpsMode === "low" ? "Dò Wi-Fi…" : "Dò GPS…"
-								})]
-							})
+							"Đã lưu (",
+							memos.length,
+							")"
 						]
 					})]
-				}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "w-full max-w-[300px] grid grid-cols-3 gap-1.5 mt-1",
-					style: {
-						paddingLeft: m.round ? 14 : 0,
-						paddingRight: m.round ? 14 : 0
-					},
-					children: [
-						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "rounded-2xl glass-surface px-1.5 py-1.5 text-center",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-								className: "text-[8.5px] text-white/55 font-medium leading-none",
-								children: "Quãng đường"
-							}), /* @__PURE__ */ import_jsx_runtime.jsxs("p", {
-								className: "font-mono-num font-bold text-white leading-tight mt-0.5",
-								style: { fontSize: isCompact ? 11 : 13 },
-								children: [
-									tripValueText,
-									" ",
-									/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-										className: "text-[8.5px] text-white/55 font-normal",
-										children: tripUnitText
-									})
-								]
-							})]
-						}),
-						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "rounded-2xl glass-surface px-1.5 py-1.5 text-center",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-								className: "text-[8.5px] text-white/55 font-medium leading-none",
-								children: "Thời gian"
-							}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
-								className: "font-mono-num font-bold text-white leading-tight mt-0.5",
-								style: { fontSize: isCompact ? 11 : 13 },
-								children: formatTripClock(elapsedSec)
-							})]
-						}),
-						/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-							type: "button",
-							onClick: handleResetTrip,
-							title: "Chạm để đặt lại hành trình",
-							className: "rounded-2xl glass-surface px-1.5 py-1.5 text-center cursor-pointer active:scale-95 hover:border-white/35 transition",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("p", {
-								className: "text-[8.5px] text-white/55 font-medium leading-none inline-flex items-center gap-0.5",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Đỉnh" }), /* @__PURE__ */ import_jsx_runtime.jsx(RotateCcw, { className: "w-2.5 h-2.5 opacity-70" })]
-							}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
-								className: "font-mono-num font-bold text-white leading-tight mt-0.5",
-								style: { fontSize: isCompact ? 11 : 13 },
-								children: maxSpeedKmh
-							})]
-						})
-					]
+				}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+					type: "button",
+					onClick: onClose,
+					"aria-label": "Đóng ghi âm",
+					className: "w-7 h-7 rounded-full glass-chip text-white flex items-center justify-center cursor-pointer active:scale-95 shrink-0",
+					children: /* @__PURE__ */ import_jsx_runtime.jsx(X, { className: "w-3.5 h-3.5" })
 				})]
 			}),
-			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "relative z-10 w-full max-w-[320px] mx-auto rounded-full glass-capsule px-2.5 py-2 flex flex-col gap-1.5 shrink-0",
-				style: {
-					marginBottom: m.round ? 2 : 0,
-					boxShadow: `inset 0 1px 0 rgba(255,255,255,0.28), 0 0 20px ${accent.softBg}`
-				},
+			tab === "record" ? /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "relative z-10 flex-1 min-h-0 flex flex-col items-center justify-between py-1",
 				children: [
-					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "px-2 flex items-center justify-between gap-2 min-w-0",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-							className: "font-bold text-white truncate",
-							style: { fontSize: isCompact ? 10 : 11.5 },
-							children: currentSong?.title || "1chai65 Watch"
-						}), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-							className: "text-[9px] text-white/55 shrink-0 font-mono-num",
-							children: [Math.round(Math.max(0, Math.min(1, progressRatio)) * 100), "%"]
-						})]
-					}),
 					/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-						className: "mx-2 h-[3px] rounded-full bg-white/15 overflow-hidden",
-						children: /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-							className: "h-full rounded-full transition-[width] duration-200",
-							style: {
-								width: `${Math.max(0, Math.min(100, progressRatio * 100))}%`,
-								background: accent.progressGradient
-							}
+						className: "flex flex-wrap items-center justify-center gap-1",
+						children: VOICE_TAGS.map((t) => {
+							const active = t.id === selectedTag;
+							return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+								type: "button",
+								disabled: isRecActive,
+								onClick: () => setSelectedTag(t.id),
+								className: `h-6 px-2 rounded-full border flex items-center gap-1 cursor-pointer transition ${active ? "border-white/55 text-white" : "border-white/15 text-white/60 hover:text-white"} ${isRecActive ? "opacity-50 cursor-default" : ""}`,
+								style: {
+									fontSize: isCompact ? 8.5 : 9.5,
+									background: active ? t.bg : "rgba(255,255,255,0.05)"
+								},
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+									className: "w-1.5 h-1.5 rounded-full shrink-0",
+									style: { backgroundColor: t.color }
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: t.label })]
+							}, t.id);
 						})
 					}),
 					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "flex items-center justify-center gap-3",
+						className: "flex flex-col items-center justify-center gap-3 w-full",
 						children: [
-							/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-								type: "button",
-								onClick: () => hapticTap(onPrev),
-								"aria-label": "Bài trước",
-								className: "rounded-full bg-white/12 border border-white/25 text-white flex items-center justify-center cursor-pointer active:scale-90 transition",
-								style: {
-									width: isCompact ? 38 : 46,
-									height: isCompact ? 34 : 40
-								},
-								children: /* @__PURE__ */ import_jsx_runtime.jsx(SkipBack, {
-									className: "fill-current",
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "text-center",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+									className: "font-mono-num font-bold tracking-tight leading-none transition-colors",
 									style: {
-										width: isCompact ? 16 : 19,
-										height: isCompact ? 16 : 19
+										fontSize: isCompact ? 34 : m.tier === "large" ? 48 : 40,
+										color: recState === "recording" ? "#fb7185" : "#ffffff",
+										textShadow: recState === "recording" ? "0 0 22px rgba(244,63,94,0.65)" : `0 0 18px ${tagMeta.color}45`
+									},
+									children: formatTimer(elapsedSec, true)
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+									className: "text-[9.5px] text-white/55 mt-1",
+									children: recState === "recording" ? "Đang thu âm trực tiếp…" : recState === "paused" ? "Đang tạm dừng" : "Chạm nút micro để bắt đầu"
+								})]
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+								className: "flex items-center justify-center gap-[3px] w-full max-w-[240px]",
+								style: { height: isCompact ? 36 : 48 },
+								children: bars.map((v, i) => /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+									className: "rounded-full transition-[height] duration-75",
+									style: {
+										width: isCompact ? 3 : 4,
+										height: `${Math.max(12, Math.round(v * 100))}%`,
+										backgroundColor: recState === "recording" ? "#fb7185" : recState === "paused" ? "rgba(255,255,255,0.4)" : `${tagMeta.color}99`,
+										boxShadow: recState === "recording" && v > .35 ? "0 0 8px rgba(251,113,133,0.75)" : void 0
 									}
-								})
+								}, i))
+							}),
+							micError && /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "text-center text-[10px] text-rose-300 bg-rose-500/15 border border-rose-400/35 rounded-2xl px-2.5 py-1.5 max-w-[260px]",
+								children: micError
+							})
+						]
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "flex items-center justify-center gap-4 pb-1",
+						children: [
+							isRecActive && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+								type: "button",
+								onClick: handlePauseResume,
+								"aria-label": recState === "recording" ? "Tạm dừng thu" : "Tiếp tục thu",
+								className: "w-11 h-11 rounded-full glass-chip text-white flex items-center justify-center cursor-pointer active:scale-90 transition",
+								children: recState === "recording" ? /* @__PURE__ */ import_jsx_runtime.jsx(Pause, { className: "w-4.5 h-4.5 fill-current" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Play, { className: "w-4.5 h-4.5 fill-current ml-0.5" })
 							}),
 							/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 								type: "button",
-								onClick: () => hapticTap(onTogglePlay),
-								"aria-label": isPlaying ? "Tạm dừng" : "Phát",
-								className: "rounded-full glass-gloss border border-white/45 flex items-center justify-center cursor-pointer active:scale-90 transition",
+								onClick: isRecActive ? handleStopAndSave : handleStartRecord,
+								"aria-label": isRecActive ? "Dừng và lưu" : "Bắt đầu ghi âm",
+								className: `rounded-full flex items-center justify-center cursor-pointer active:scale-90 transition-all border-2 ${recState === "recording" ? "animate-pulse" : ""}`,
 								style: {
-									width: isCompact ? 48 : 58,
-									height: isCompact ? 36 : 44,
-									backgroundColor: accent.hex,
-									color: accent.contrastText,
-									boxShadow: `inset 0 1px 0 rgba(255,255,255,0.55), 0 0 20px ${accent.glow}`
+									width: isCompact ? 62 : 70,
+									height: isCompact ? 62 : 70,
+									borderColor: isRecActive ? "rgba(255,255,255,0.6)" : "rgba(255,255,255,0.35)",
+									background: isRecActive ? "linear-gradient(135deg, #f43f5e 0%, #e11d48 100%)" : `linear-gradient(135deg, ${tagMeta.color} 0%, ${accent.hex} 100%)`,
+									boxShadow: isRecActive ? "0 0 28px rgba(244,63,94,0.65), inset 0 1px 0 rgba(255,255,255,0.5)" : `0 0 24px ${tagMeta.color}66, inset 0 1px 0 rgba(255,255,255,0.5)`
 								},
-								children: isPlaying ? /* @__PURE__ */ import_jsx_runtime.jsx(Pause, {
-									className: "fill-current",
-									style: {
-										width: isCompact ? 18 : 22,
-										height: isCompact ? 18 : 22
-									}
-								}) : /* @__PURE__ */ import_jsx_runtime.jsx(Play, {
-									className: "fill-current ml-0.5",
-									style: {
-										width: isCompact ? 18 : 22,
-										height: isCompact ? 18 : 22
-									}
-								})
+								children: isRecActive ? /* @__PURE__ */ import_jsx_runtime.jsx(Square, { className: "w-6 h-6 fill-white text-white rounded-sm" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Mic, { className: "w-7 h-7 text-black" })
 							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+							isRecActive && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 								type: "button",
-								onClick: () => hapticTap(onNext),
-								"aria-label": "Bài tiếp",
-								className: "rounded-full bg-white/12 border border-white/25 text-white flex items-center justify-center cursor-pointer active:scale-90 transition",
-								style: {
-									width: isCompact ? 38 : 46,
-									height: isCompact ? 34 : 40
+								onClick: () => {
+									discardOnStopRef.current = true;
+									recorderRef.current?.stop();
+									onToast("Đã huỷ bản ghi");
 								},
-								children: /* @__PURE__ */ import_jsx_runtime.jsx(SkipForward, {
-									className: "fill-current",
-									style: {
-										width: isCompact ? 16 : 19,
-										height: isCompact ? 16 : 19
-									}
-								})
+								"aria-label": "Huỷ bản ghi",
+								className: "w-11 h-11 rounded-full glass-chip text-white/75 hover:text-rose-300 flex items-center justify-center cursor-pointer active:scale-90 transition",
+								children: /* @__PURE__ */ import_jsx_runtime.jsx(Trash2, { className: "w-4 h-4" })
 							})
 						]
 					})
 				]
+			}) : /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "relative z-10 flex-1 min-h-0 flex flex-col",
+				children: [memos.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "flex items-center justify-between px-1 mb-1.5 shrink-0",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+						className: "text-[9.5px] text-white/55",
+						children: "Lưu cục bộ trên thiết bị"
+					}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+						type: "button",
+						onClick: handleCycleSpeed,
+						className: "h-5 px-2 rounded-full glass-chip text-white font-mono-num text-[9.5px] font-semibold cursor-pointer active:scale-95",
+						children: [playbackSpeed, "x"]
+					})]
+				}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+					className: "watch-scroll flex-1 min-h-0 overflow-y-auto space-y-2 pb-2 pr-0.5",
+					children: loadingMemos ? /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "h-full flex items-center justify-center text-[11px] text-white/50",
+						children: "Đang tải bản ghi…"
+					}) : memos.length === 0 ? /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "h-full flex flex-col items-center justify-center text-center gap-2 px-4",
+						children: [
+							/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+								className: "w-11 h-11 rounded-full glass-surface flex items-center justify-center text-white/45",
+								children: /* @__PURE__ */ import_jsx_runtime.jsx(Mic, { className: "w-5 h-5" })
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "text-[11px] font-semibold text-white/75",
+								children: "Chưa có bản ghi nào"
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "text-[9.5px] text-white/45",
+								children: "Chuyển sang tab Ghi âm để lưu ý tưởng hoặc đoạn hát đầu tiên."
+							})
+						]
+					}) : memos.map((memo) => {
+						const tInfo = VOICE_TAGS.find((t) => t.id === memo.tag) || VOICE_TAGS[0];
+						const isThisSelected = playingId === memo.id;
+						const isThisPlaying = isThisSelected && !isMemoPaused;
+						const progress = isThisSelected ? Math.max(0, Math.min(1, playCurrentSec / (playDurationSec || memo.durationSec || 1))) : 0;
+						const isEditing = editingId === memo.id;
+						return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "rounded-2xl glass-surface p-2.5 flex flex-col gap-2",
+							style: { borderColor: isThisSelected ? `${tInfo.color}70` : void 0 },
+							children: [
+								/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "flex items-center gap-2 min-w-0",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+										type: "button",
+										onClick: () => handleTogglePlayMemo(memo),
+										"aria-label": isThisPlaying ? "Tạm dừng" : "Nghe lại",
+										className: "w-8 h-8 rounded-full flex items-center justify-center shrink-0 cursor-pointer active:scale-90 transition",
+										style: {
+											backgroundColor: isThisSelected ? tInfo.color : "rgba(255,255,255,0.14)",
+											color: isThisSelected ? "#000000" : "#ffffff"
+										},
+										children: isThisPlaying ? /* @__PURE__ */ import_jsx_runtime.jsx(Pause, { className: "w-3.5 h-3.5 fill-current" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Play, { className: "w-3.5 h-3.5 fill-current ml-0.5" })
+									}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: "min-w-0 flex-1",
+										children: [isEditing ? /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+											className: "flex items-center gap-1",
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx("input", {
+												type: "text",
+												value: editDraft,
+												onChange: (e) => setEditDraft(e.target.value),
+												onKeyDown: (e) => {
+													if (e.key === "Enter") handleSaveRename(memo.id);
+													if (e.key === "Escape") setEditingId(null);
+												},
+												autoFocus: true,
+												className: "w-full min-w-0 bg-black/50 border border-white/25 rounded-lg px-1.5 py-0.5 text-[11px] text-white outline-none"
+											}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+												type: "button",
+												onClick: () => handleSaveRename(memo.id),
+												className: "w-6 h-6 rounded-full bg-white text-black flex items-center justify-center shrink-0 cursor-pointer",
+												children: /* @__PURE__ */ import_jsx_runtime.jsx(Check, { className: "w-3 h-3" })
+											})]
+										}) : /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+											className: "text-[11px] font-bold text-white truncate",
+											children: memo.title
+										}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+											className: "flex items-center gap-1.5 text-[9px] text-white/55 mt-0.5",
+											children: [
+												/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+													className: "w-1.5 h-1.5 rounded-full shrink-0",
+													style: { backgroundColor: tInfo.color }
+												}),
+												/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+													className: "font-mono-num",
+													children: isThisSelected ? `${formatTimer(playCurrentSec)} / ${formatTimer(playDurationSec || memo.durationSec)}` : formatTimer(memo.durationSec)
+												}),
+												/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "·" }),
+												/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+													className: "truncate",
+													children: formatShortDate(memo.createdAt)
+												})
+											]
+										})]
+									})]
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+									type: "button",
+									onClick: (e) => {
+										if (!isThisSelected) {
+											handleTogglePlayMemo(memo);
+											return;
+										}
+										const rect = e.currentTarget.getBoundingClientRect();
+										handleSeek((e.clientX - rect.left) / Math.max(1, rect.width));
+									},
+									className: "w-full h-6 flex items-center gap-[2px] px-0.5 cursor-pointer",
+									"aria-label": "Tua đoạn ghi âm",
+									children: memo.peaks.map((pk, idx) => {
+										const barFrac = (idx + .5) / memo.peaks.length;
+										const active = isThisSelected && barFrac <= progress;
+										return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+											className: "flex-1 rounded-full transition-colors",
+											style: {
+												height: `${Math.max(18, Math.round(pk * 100))}%`,
+												backgroundColor: active ? tInfo.color : "rgba(255,255,255,0.22)"
+											}
+										}, idx);
+									})
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "flex items-center justify-end gap-1.5 pt-0.5",
+									children: [
+										/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+											type: "button",
+											onClick: () => {
+												setEditingId(memo.id);
+												setEditDraft(memo.title);
+											},
+											title: "Đổi tên",
+											className: "h-6 px-2 rounded-full glass-chip text-white/75 hover:text-white flex items-center gap-1 text-[9px] cursor-pointer active:scale-95",
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx(Pencil, { className: "w-2.5 h-2.5" }), !isCompact && /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Tên" })]
+										}),
+										/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+											type: "button",
+											onClick: () => handleDownloadMemo(memo),
+											title: "Tải file về máy",
+											className: "h-6 px-2 rounded-full glass-chip text-white/75 hover:text-white flex items-center gap-1 text-[9px] cursor-pointer active:scale-95",
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx(Download, { className: "w-2.5 h-2.5" }), !isCompact && /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Tải" })]
+										}),
+										/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+											type: "button",
+											onClick: () => handleDeleteMemo(memo.id),
+											title: "Xoá bản ghi",
+											className: "h-6 px-2 rounded-full glass-chip text-rose-300 hover:text-rose-200 flex items-center gap-1 text-[9px] cursor-pointer active:scale-95",
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx(Trash2, { className: "w-2.5 h-2.5" }), !isCompact && /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Xoá" })]
+										})
+									]
+								})
+							]
+						}, memo.id);
+					})
+				})]
 			})
 		]
 	});
@@ -20508,15 +20738,15 @@ var WatchMenuView = ({ waveTheme, bgEffect, accentColor, isShuffle, repeatMode, 
 						}),
 						/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 							type: "button",
-							onClick: () => setActivePopup("hud"),
-							className: "relative w-full rounded-full px-3 border border-cyan-100/55 backdrop-blur-xl glass-gloss text-white font-bold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap truncate active:scale-[0.97] transition-transform",
+							onClick: () => setActivePopup("recorder"),
+							className: "relative w-full rounded-full px-3 border border-rose-200/55 backdrop-blur-xl glass-gloss text-white font-bold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap truncate active:scale-[0.97] transition-transform",
 							style: {
 								height: btnH,
 								fontSize: isMicro ? 10 : isLarge ? 12.5 : 11,
-								background: "linear-gradient(135deg, rgba(14,165,233,0.9) 0%, rgba(0,245,212,0.82) 52%, rgba(255,46,136,0.82) 100%)",
-								boxShadow: "inset 0 1px 0 rgba(255,255,255,0.52), 0 0 18px rgba(0, 245, 212, 0.38)"
+								background: "linear-gradient(135deg, rgba(244,63,94,0.92) 0%, rgba(168,85,247,0.85) 55%, rgba(56,189,248,0.85) 100%)",
+								boxShadow: "inset 0 1px 0 rgba(255,255,255,0.52), 0 0 18px rgba(244, 63, 94, 0.36)"
 							},
-							children: [/* @__PURE__ */ import_jsx_runtime.jsx(Gauge, {
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(Mic, {
 								className: "shrink-0",
 								style: {
 									width: isMicro ? 13 : 15,
@@ -20524,7 +20754,7 @@ var WatchMenuView = ({ waveTheme, bgEffect, accentColor, isShuffle, repeatMode, 
 								}
 							}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 								className: "truncate",
-								children: isMicro ? "Buồng lái HUD" : "Buồng lái HUD · Tốc độ GPS"
+								children: "Ghi âm"
 							})]
 						})
 					]
@@ -21496,17 +21726,12 @@ var WatchMenuView = ({ waveTheme, bgEffect, accentColor, isShuffle, repeatMode, 
 				]
 			})
 		}),
-		activePopup === "hud" && /* @__PURE__ */ import_jsx_runtime.jsx(CockpitHudModal, {
-			currentSong,
-			isPlaying,
-			progressRatio,
+		activePopup === "recorder" && /* @__PURE__ */ import_jsx_runtime.jsx(VoiceRecorderModal, {
 			accentColor,
-			wakeLockEnabled,
-			wakeLockSupported,
-			onTogglePlay,
-			onPrev,
-			onNext,
-			onToggleWakeLock,
+			isMusicPlaying: isPlaying,
+			onPauseMusic: () => {
+				if (isPlaying) onTogglePlay();
+			},
 			onClose: closePopup,
 			onToast
 		})
@@ -27346,6 +27571,10 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     --color-pink-200: oklch(89.9% .061 343.231);
     --color-pink-400: oklch(71.8% .202 349.761);
     --color-pink-500: oklch(65.6% .241 354.308);
+    --color-rose-200: oklch(89.2% .058 10.001);
+    --color-rose-300: oklch(81% .117 11.638);
+    --color-rose-400: oklch(71.2% .194 13.428);
+    --color-rose-500: oklch(64.5% .246 16.439);
     --color-zinc-100: oklch(96.7% .001 286.375);
     --color-zinc-200: oklch(92% .004 286.32);
     --color-zinc-300: oklch(87.1% .006 286.286);
@@ -27375,6 +27604,7 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     --leading-tight: 1.25;
     --leading-snug: 1.375;
     --leading-relaxed: 1.625;
+    --radius-sm: .25rem;
     --radius-md: .375rem;
     --radius-lg: .5rem;
     --radius-xl: .75rem;
@@ -27996,6 +28226,10 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     height: calc(var(--spacing) * 4);
   }
 
+  .h-4\.5 {
+    height: calc(var(--spacing) * 4.5);
+  }
+
   .h-5 {
     height: calc(var(--spacing) * 5);
   }
@@ -28026,10 +28260,6 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
 
   .h-14 {
     height: calc(var(--spacing) * 14);
-  }
-
-  .h-\[3px\] {
-    height: 3px;
   }
 
   .h-\[14px\] {
@@ -28094,6 +28324,10 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
 
   .w-4 {
     width: calc(var(--spacing) * 4);
+  }
+
+  .w-4\.5 {
+    width: calc(var(--spacing) * 4.5);
   }
 
   .w-5 {
@@ -28176,16 +28410,16 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     max-width: 235px;
   }
 
-  .max-w-\[300px\] {
-    max-width: 300px;
+  .max-w-\[240px\] {
+    max-width: 240px;
+  }
+
+  .max-w-\[260px\] {
+    max-width: 260px;
   }
 
   .max-w-\[310px\] {
     max-width: 310px;
-  }
-
-  .max-w-\[320px\] {
-    max-width: 320px;
   }
 
   .max-w-full {
@@ -28310,6 +28544,10 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     cursor: default;
   }
 
+  .cursor-not-allowed {
+    cursor: not-allowed;
+  }
+
   .cursor-ns-resize {
     cursor: ns-resize;
   }
@@ -28386,6 +28624,10 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     justify-content: center;
   }
 
+  .justify-end {
+    justify-content: flex-end;
+  }
+
   .gap-0 {
     gap: 0;
   }
@@ -28414,6 +28656,10 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     gap: calc(var(--spacing) * 3);
   }
 
+  .gap-4 {
+    gap: calc(var(--spacing) * 4);
+  }
+
   .gap-5 {
     gap: calc(var(--spacing) * 5);
   }
@@ -28428,6 +28674,10 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
 
   .gap-\[2px\] {
     gap: 2px;
+  }
+
+  .gap-\[3px\] {
+    gap: 3px;
   }
 
   :where(.space-y-0 > :not(:last-child)) {
@@ -28525,6 +28775,10 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
 
   .rounded-lg {
     border-radius: var(--radius-lg);
+  }
+
+  .rounded-sm {
+    border-radius: var(--radius-sm);
   }
 
   .rounded-xl {
@@ -28634,16 +28888,6 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
 
   .border-cyan-100 {
     border-color: var(--color-cyan-100);
-  }
-
-  .border-cyan-100\/55 {
-    border-color: #cefafe8c;
-  }
-
-  @supports (color: color-mix(in lab, red, red)) {
-    .border-cyan-100\/55 {
-      border-color: color-mix(in oklab, var(--color-cyan-100) 55%, transparent);
-    }
   }
 
   .border-cyan-100\/65 {
@@ -28950,6 +29194,34 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     }
   }
 
+  .border-rose-200 {
+    border-color: var(--color-rose-200);
+  }
+
+  .border-rose-200\/55 {
+    border-color: #ffccd38c;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .border-rose-200\/55 {
+      border-color: color-mix(in oklab, var(--color-rose-200) 55%, transparent);
+    }
+  }
+
+  .border-rose-400 {
+    border-color: var(--color-rose-400);
+  }
+
+  .border-rose-400\/35 {
+    border-color: #ff667f59;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .border-rose-400\/35 {
+      border-color: color-mix(in oklab, var(--color-rose-400) 35%, transparent);
+    }
+  }
+
   .border-sky-100 {
     border-color: var(--color-sky-100);
   }
@@ -29124,6 +29396,16 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     }
   }
 
+  .border-white\/55 {
+    border-color: #ffffff8c;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .border-white\/55 {
+      border-color: color-mix(in oklab, var(--color-white) 55%, transparent);
+    }
+  }
+
   .border-white\/75 {
     border-color: #ffffffbf;
   }
@@ -29182,16 +29464,6 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
 
   .bg-amber-400 {
     background-color: var(--color-amber-400);
-  }
-
-  .bg-amber-400\/25 {
-    background-color: #fcbb0040;
-  }
-
-  @supports (color: color-mix(in lab, red, red)) {
-    .bg-amber-400\/25 {
-      background-color: color-mix(in oklab, var(--color-amber-400) 25%, transparent);
-    }
   }
 
   .bg-amber-400\/85 {
@@ -29304,16 +29576,6 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
 
   .bg-cyan-400 {
     background-color: var(--color-cyan-400);
-  }
-
-  .bg-cyan-400\/90 {
-    background-color: #00d2efe6;
-  }
-
-  @supports (color: color-mix(in lab, red, red)) {
-    .bg-cyan-400\/90 {
-      background-color: color-mix(in oklab, var(--color-cyan-400) 90%, transparent);
-    }
   }
 
   .bg-cyan-500 {
@@ -29489,6 +29751,20 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
   @supports (color: color-mix(in lab, red, red)) {
     .bg-red-600\/30 {
       background-color: color-mix(in oklab, var(--color-red-600) 30%, transparent);
+    }
+  }
+
+  .bg-rose-500 {
+    background-color: var(--color-rose-500);
+  }
+
+  .bg-rose-500\/15 {
+    background-color: #ff235726;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .bg-rose-500\/15 {
+      background-color: color-mix(in oklab, var(--color-rose-500) 15%, transparent);
     }
   }
 
@@ -29751,6 +30027,10 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     fill: currentColor;
   }
 
+  .fill-white {
+    fill: var(--color-white);
+  }
+
   .object-cover {
     object-fit: cover;
   }
@@ -29833,6 +30113,10 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
 
   .px-3\.5 {
     padding-inline: calc(var(--spacing) * 3.5);
+  }
+
+  .px-4 {
+    padding-inline: calc(var(--spacing) * 4);
   }
 
   .py-0 {
@@ -29994,10 +30278,6 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     line-height: var(--tw-leading, var(--text-xs--line-height));
   }
 
-  .text-\[8\.5px\] {
-    font-size: 8.5px;
-  }
-
   .text-\[9\.5px\] {
     font-size: 9.5px;
   }
@@ -30080,11 +30360,6 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
   .font-semibold {
     --tw-font-weight: var(--font-weight-semibold);
     font-weight: var(--font-weight-semibold);
-  }
-
-  .tracking-\[0\.22em\] {
-    --tw-tracking: .22em;
-    letter-spacing: .22em;
   }
 
   .tracking-tight {
@@ -30227,6 +30502,10 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     color: var(--color-red-400);
   }
 
+  .text-rose-300 {
+    color: var(--color-rose-300);
+  }
+
   .text-sky-100 {
     color: var(--color-sky-100);
   }
@@ -30278,6 +30557,26 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
   @supports (color: color-mix(in lab, red, red)) {
     .text-white\/40 {
       color: color-mix(in oklab, var(--color-white) 40%, transparent);
+    }
+  }
+
+  .text-white\/45 {
+    color: #ffffff73;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .text-white\/45 {
+      color: color-mix(in oklab, var(--color-white) 45%, transparent);
+    }
+  }
+
+  .text-white\/50 {
+    color: #ffffff80;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .text-white\/50 {
+      color: color-mix(in oklab, var(--color-white) 50%, transparent);
     }
   }
 
@@ -30459,8 +30758,16 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     opacity: .32;
   }
 
+  .opacity-40 {
+    opacity: .4;
+  }
+
   .opacity-45 {
     opacity: .45;
+  }
+
+  .opacity-50 {
+    opacity: .5;
   }
 
   .opacity-70 {
@@ -30538,11 +30845,6 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
   }
 
-  .shadow-\[0_0_12px_rgba\(0\,245\,212\,0\.45\)\] {
-    --tw-shadow: 0 0 12px var(--tw-shadow-color, #00f5d473);
-    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
-  }
-
   .shadow-\[0_0_12px_rgba\(239\,68\,68\,0\.4\)\] {
     --tw-shadow: 0 0 12px var(--tw-shadow-color, #ef444466);
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
@@ -30555,11 +30857,6 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
 
   .shadow-\[0_0_12px_rgba\(255\,46\,136\,0\.45\)\] {
     --tw-shadow: 0 0 12px var(--tw-shadow-color, #ff2e8873);
-    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
-  }
-
-  .shadow-\[0_0_12px_rgba\(255\,255\,255\,0\.55\)\] {
-    --tw-shadow: 0 0 12px var(--tw-shadow-color, #ffffff8c);
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
   }
 
@@ -30835,6 +31132,11 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
     will-change: transform;
   }
 
+  .outline-none {
+    --tw-outline-style: none;
+    outline-style: none;
+  }
+
   .select-none {
     -webkit-user-select: none;
     user-select: none;
@@ -30989,6 +31291,14 @@ import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */
 
     .hover\:text-red-400:hover {
       color: var(--color-red-400);
+    }
+
+    .hover\:text-rose-200:hover {
+      color: var(--color-rose-200);
+    }
+
+    .hover\:text-rose-300:hover {
+      color: var(--color-rose-300);
     }
 
     .hover\:text-white:hover {
