@@ -117,15 +117,20 @@ export const CockpitHudModal: React.FC<CockpitHudModalProps> = ({
   const [gpsRetryKey, setGpsRetryKey] = useState(0);
 
   const lastCoordRef = useRef<{ lat: number; lon: number; ts: number } | null>(null);
+  const lastMoveTsRef = useRef(0);
   const demoPhaseRef = useRef(0);
 
-  // Elapsed trip timer while HUD is open
+  // Elapsed trip timer + smooth stop decay when real GPS hasn't reported motion for >= 4.5s
   useEffect(() => {
     const id = setInterval(() => {
       setElapsedSec((prev) => prev + 1);
+      if (!demoMode && lastMoveTsRef.current > 0 && Date.now() - lastMoveTsRef.current >= 4500) {
+        lastMoveTsRef.current = 0;
+        setSpeedKmh(0);
+      }
     }, 1000);
     return () => clearInterval(id);
-  }, []);
+  }, [demoMode]);
 
   // Real GPS tracking when NOT in Demo simulation mode (high-accuracy first, automatic Wi-Fi/cell fallback)
   useEffect(() => {
@@ -145,6 +150,7 @@ export const CockpitHudModal: React.FC<CockpitHudModalProps> = ({
     setGpsStatus('searching');
     setGpsAccuracyM(null);
     lastCoordRef.current = null;
+    lastMoveTsRef.current = 0;
 
     const handleSuccess = (pos: GeolocationPosition) => {
       if (cancelled) return;
@@ -162,6 +168,7 @@ export const CockpitHudModal: React.FC<CockpitHudModalProps> = ({
 
       const hasValidSpeed =
         typeof speed === 'number' && Number.isFinite(speed) && speed > 0.3;
+      let gotNewSpeed = hasValidSpeed;
       let nextKmh = hasValidSpeed ? speed * 3.6 : 0;
       let computedHeading: number | null =
         typeof heading === 'number' && Number.isFinite(heading) && heading >= 0
@@ -189,6 +196,7 @@ export const CockpitHudModal: React.FC<CockpitHudModalProps> = ({
             setTripMeters((prev) => prev + dist);
             if (!hasValidSpeed) {
               nextKmh = (dist / dtSec) * 3.6;
+              gotNewSpeed = true;
             }
             if (computedHeading === null) {
               computedHeading = bearingDeg(
@@ -204,11 +212,17 @@ export const CockpitHudModal: React.FC<CockpitHudModalProps> = ({
         }
       }
 
-      const clamped = nextKmh < 1.2 ? 0 : Math.min(299, Math.round(nextKmh));
-      setSpeedKmh(clamped);
-      setMaxSpeedKmh((prev) => Math.max(prev, clamped));
-
-      if (computedHeading !== null && (clamped >= 1 || hasValidSpeed)) {
+      if (gotNewSpeed) {
+        const clamped = nextKmh < 1.2 ? 0 : Math.min(299, Math.round(nextKmh));
+        setSpeedKmh(clamped);
+        setMaxSpeedKmh((prev) => Math.max(prev, clamped));
+        if (clamped > 0) {
+          lastMoveTsRef.current = Date.now();
+        }
+        if (computedHeading !== null && (clamped >= 1 || hasValidSpeed)) {
+          setHeadingDeg(Math.round(((computedHeading % 360) + 360) % 360));
+        }
+      } else if (computedHeading !== null) {
         setHeadingDeg(Math.round(((computedHeading % 360) + 360) % 360));
       }
     };
