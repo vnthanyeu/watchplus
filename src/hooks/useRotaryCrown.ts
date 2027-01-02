@@ -47,7 +47,9 @@ function findActiveScrollable(root: HTMLElement | null): HTMLElement | null {
   if (!root) return null;
 
   let searchRoot: HTMLElement = root;
-  const backdrops = root.querySelectorAll<HTMLElement>('.glass-backdrop');
+  const backdrops = root.querySelectorAll<HTMLElement>(
+    '.glass-backdrop, [data-rotary-modal="true"]',
+  );
   for (let i = backdrops.length - 1; i >= 0; i--) {
     if (isVisibleElement(backdrops[i])) {
       searchRoot = backdrops[i];
@@ -71,7 +73,9 @@ function findActiveScrollable(root: HTMLElement | null): HTMLElement | null {
 
 function hasOpenModal(root: HTMLElement | null): boolean {
   if (!root) return false;
-  const backdrops = root.querySelectorAll<HTMLElement>('.glass-backdrop');
+  const backdrops = root.querySelectorAll<HTMLElement>(
+    '.glass-backdrop, [data-rotary-modal="true"]',
+  );
   for (let i = backdrops.length - 1; i >= 0; i--) {
     if (isVisibleElement(backdrops[i])) return true;
   }

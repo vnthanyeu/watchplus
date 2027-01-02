@@ -565,6 +565,7 @@ export const VoiceRecorderModal: React.FC<VoiceRecorderModalProps> = ({
   return (
     <div
       data-no-swipe="true"
+      data-rotary-modal="true"
       className="absolute inset-0 z-50 bg-black flex flex-col overflow-hidden select-none"
       style={{
         paddingTop: m.round ? 14 : 10,

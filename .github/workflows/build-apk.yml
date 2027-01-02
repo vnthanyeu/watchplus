@@ -622,6 +622,7 @@ jobs:
 
           public class MainActivity extends BridgeActivity {
               private static final int REQ_WATCH_PERMS = 1001;
+              private long lastRotaryHapticMs = 0L;
 
               @Override
               protected void onCreate(Bundle savedInstanceState) {
@@ -657,28 +658,50 @@ jobs:
 
               @Override
               public boolean dispatchGenericMotionEvent(MotionEvent event) {
-                  if (event != null &&
-                      event.getAction() == MotionEvent.ACTION_SCROLL &&
-                      (event.getSource() & InputDevice.SOURCE_ROTARY_ENCODER) != 0) {
-                      final float delta = -event.getAxisValue(MotionEvent.AXIS_SCROLL);
-                      if (Math.abs(delta) > 0.001f) {
-                          try {
-                              if (getBridge() != null) {
-                                  final WebView webView = getBridge().getWebView();
-                                  if (webView != null) {
-                                      webView.performHapticFeedback(
-                                          HapticFeedbackConstants.CLOCK_TICK,
-                                          HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING
-                                      );
-                                      final String js =
-                                          "window.dispatchEvent(new CustomEvent('watch-rotary',{detail:{delta:"
-                                              + delta
-                                              + ",source:'native',mode:'auto'}}));";
-                                      webView.post(() -> webView.evaluateJavascript(js, null));
-                                      return true;
+                  if (event != null && event.getAction() == MotionEvent.ACTION_SCROLL) {
+                      final int source = event.getSource();
+                      final boolean isRotary =
+                          (source & InputDevice.SOURCE_ROTARY_ENCODER) != 0;
+                      final boolean isPointerWheel =
+                          (source & InputDevice.SOURCE_CLASS_POINTER) != 0
+                              || (source & InputDevice.SOURCE_MOUSE) != 0;
+                      if (isRotary || isPointerWheel) {
+                          float rawScroll = 0f;
+                          if (isRotary) {
+                              rawScroll = event.getAxisValue(MotionEvent.AXIS_SCROLL);
+                          }
+                          if (Math.abs(rawScroll) <= 0.001f) {
+                              rawScroll = event.getAxisValue(MotionEvent.AXIS_VSCROLL);
+                          }
+                          if (Math.abs(rawScroll) > 0.001f) {
+                              final float volDelta = rawScroll;
+                              final float scrollDelta = -rawScroll;
+                              try {
+                                  if (getBridge() != null) {
+                                      final WebView webView = getBridge().getWebView();
+                                      if (webView != null) {
+                                          final long nowMs = android.os.SystemClock.uptimeMillis();
+                                          if (nowMs - lastRotaryHapticMs >= 45L) {
+                                              lastRotaryHapticMs = nowMs;
+                                              webView.performHapticFeedback(
+                                                  HapticFeedbackConstants.CLOCK_TICK,
+                                                  HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING
+                                              );
+                                          }
+                                          final String js =
+                                              "window.dispatchEvent(new CustomEvent('watch-rotary',{detail:{delta:"
+                                                  + volDelta
+                                                  + ",volDelta:"
+                                                  + volDelta
+                                                  + ",scrollDelta:"
+                                                  + scrollDelta
+                                                  + ",source:'native',mode:'auto'}}));";
+                                          webView.post(() -> webView.evaluateJavascript(js, null));
+                                          return true;
+                                      }
                                   }
+                              } catch (Exception ignored) {
                               }
-                          } catch (Exception ignored) {
                           }
                       }
                   }
